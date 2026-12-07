@@ -3,6 +3,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+
+from .base import FaceEmbedding
 import onnxruntime as ort
 
 ARCFACE_DST = np.array(
@@ -84,7 +86,7 @@ class AuraFaceExtractor:
         primary = max(faces, key=lambda r: r[2] * r[3])
         return self._embed(img_bgr, primary, scale)
 
-    def get_all_embeddings(self, img_bgr: np.ndarray) -> list[dict]:
+    def get_all_embeddings(self, img_bgr: np.ndarray) -> list[FaceEmbedding]:
         faces, scale = self._detect(img_bgr)
         results = []
         for row in faces:

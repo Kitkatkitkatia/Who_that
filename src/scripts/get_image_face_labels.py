@@ -1,4 +1,5 @@
 import argparse
+from collections.abc import Sequence
 import csv
 import json
 import sys
@@ -8,8 +9,12 @@ import cv2
 import numpy as np
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+SOURCE_DIR = ROOT_DIR / "src"
+if str(SOURCE_DIR) not in sys.path:
+    sys.path.insert(0, str(SOURCE_DIR))
+
+from face_labeler.extractors.factory import create_extractor
+from face_labeler.extractors.base import FaceEmbedding
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
@@ -44,7 +49,7 @@ def load_reference_embeddings(npz_path: Path) -> tuple[list[str], np.ndarray]:
 
 
 def identify_personalities(
-    faces: list[dict],
+    faces: Sequence[FaceEmbedding],
     ref_names: list[str],
     ref_matrix: np.ndarray,
     threshold: float,
@@ -131,27 +136,17 @@ def main():
                         help="only print images where at least one personality was recognized")
 
     args = parser.parse_args()
-    det_size = tuple(args.det_size)
-
     ref_names, ref_matrix = load_reference_embeddings(Path(args.embeddings_file))
     print(f"Loaded {len(ref_names)} reference identities from {args.embeddings_file}", file=sys.stderr)
 
-    if args.backend == "auraface":
-        from src.helpers.aura_face_extractor import AuraFaceExtractor
-        extractor = AuraFaceExtractor(
-            cache_dir=args.cache_dir,
-            det_thresh=args.det_thresh,
-            det_size=det_size,
-            ctx_id=args.ctx_id,
-        )
-    else:
-        from src.helpers.insight_face_extractor import InsightFaceExtractor
-        extractor = InsightFaceExtractor(
-            model_name=args.model_name,
-            det_thresh=args.det_thresh,
-            det_size=det_size,
-            ctx_id=args.ctx_id,
-        )
+    extractor = create_extractor(
+        args.backend,
+        model_name=args.model_name,
+        cache_dir=args.cache_dir,
+        det_thresh=args.det_thresh,
+        det_size=tuple(args.det_size),
+        ctx_id=args.ctx_id,
+    )
 
     input_dir = Path(args.input_folder)
     image_paths = sorted(

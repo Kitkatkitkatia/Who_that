@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "who-that-face-labeler"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["numpy", "opencv-python"]
+
+[project.optional-dependencies]
+web = ["fastapi", "uvicorn"]
+auraface = ["onnxruntime"]
+insightface = ["insightface"]
+
+[project.scripts]
+face-labeler = "face_labeler.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["face_labeler*"]
+
+[tool.setuptools.package-data]
+"face_labeler.web" = ["static/*.html", "static/*.css", "static/*.js"]

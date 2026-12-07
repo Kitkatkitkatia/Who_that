@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Face Labeler</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <button id="tabClusters" type="button">Clusters</button>
+    <button id="tabTriage" type="button">Triage (1-5 / Enter / N / S / X / Z)</button>
+    <button id="tabBulk" type="button">Bulk Stragglers</button>
+    <button id="btnUndo" type="button">Undo (Z)</button>
+    <button id="tabImages" type="button">Images</button>
+    <span id="statusMsg" class="muted"></span>
+  </header>
+  <datalist id="peopleList"></datalist>
+  <main id="app"></main>
+  <dialog id="viewer">
+    <div id="overlayWrap">
+      <img id="fullImg" alt="">
+      <svg id="fullSvg"></svg>
+    </div>
+  </dialog>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

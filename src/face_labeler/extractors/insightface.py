@@ -1,5 +1,8 @@
 import numpy as np
 
+from .base import FaceEmbedding
+
+
 class InsightFaceExtractor:
     """Optional InsightFace backend (non-commercial research weights)."""
 
@@ -22,7 +25,7 @@ class InsightFaceExtractor:
         primary = max(faces, key=lambda f: (f["bbox"][2] - f["bbox"][0]) * (f["bbox"][3] - f["bbox"][1]))
         return primary["embedding"]
 
-    def get_all_embeddings(self, img_bgr: np.ndarray) -> list[dict]:
+    def get_all_embeddings(self, img_bgr: np.ndarray) -> list[FaceEmbedding]:
         return [
             {
                 "bbox": [round(float(v), 1) for v in face.bbox],
