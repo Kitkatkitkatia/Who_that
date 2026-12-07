@@ -5,7 +5,6 @@ from pathlib import Path
 import numpy as np
 
 from ..recognition.matching import (
-    bridge_by_reciprocal_neighbors,
     cluster_embeddings,
     decode_embedding,
     merge_confident_clusters,
@@ -46,7 +45,6 @@ def run_cluster(args) -> None:
         matrix = np.vstack(embeddings).astype(np.float32)
         image_ids = np.array([row["image_id"] for row in eligible], dtype=np.int64)
         labels = cluster_embeddings(matrix, image_ids, args.distance_threshold)
-        labels = bridge_by_reciprocal_neighbors(matrix, image_ids, labels)
         labels = merge_confident_clusters(matrix, image_ids, labels)
         write_clusters(
             conn,
