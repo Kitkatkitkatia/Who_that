@@ -6,8 +6,11 @@ import cv2
 import numpy as np
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+SOURCE_DIR = ROOT_DIR / "src"
+if str(SOURCE_DIR) not in sys.path:
+    sys.path.insert(0, str(SOURCE_DIR))
+
+from face_labeler.extractors.factory import create_extractor
 
 
 def get_face_embeddings(extractor, image_folder_path: str) -> dict[str, np.ndarray]:
@@ -59,24 +62,14 @@ def main():
                         help="directory to cache downloaded ONNX weights")
 
     args = parser.parse_args()
-    det_size = tuple(args.det_size)
-
-    if args.backend == "auraface":
-        from src.helpers.aura_face_extractor import AuraFaceExtractor
-        extractor = AuraFaceExtractor(
-            cache_dir=args.cache_dir,
-            det_thresh=args.det_thresh,
-            det_size=det_size,
-            ctx_id=args.ctx_id,
-        )
-    else:
-        from src.helpers.insight_face_extractor import InsightFaceExtractor
-        extractor = InsightFaceExtractor(
-            model_name=args.model_name,
-            det_thresh=args.det_thresh,
-            det_size=det_size,
-            ctx_id=args.ctx_id,
-        )
+    extractor = create_extractor(
+        args.backend,
+        model_name=args.model_name,
+        cache_dir=args.cache_dir,
+        det_thresh=args.det_thresh,
+        det_size=tuple(args.det_size),
+        ctx_id=args.ctx_id,
+    )
 
     num_subfolders = sum(1 for p in Path(args.input_folder).iterdir() if p.is_dir())
     print(f"Processing {num_subfolders} folders in {args.input_folder} using backend '{args.backend}'")

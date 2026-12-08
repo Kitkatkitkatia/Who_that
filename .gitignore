@@ -1,4 +1,8 @@
 .venv
+.vscode
 images/
+work/
 output/
-__pycache__/
+*__pycache__/
+*.egg
+*.egg-info
