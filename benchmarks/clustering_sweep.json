@@ -1,0 +1,962 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-13T17:23:33+01:00",
+  "config": {
+    "backend": "insightface",
+    "model_name": "buffalo_l",
+    "det_thresh": 0.4,
+    "det_size": [
+      320,
+      320
+    ],
+    "max_images": 3000,
+    "distance_threshold": 0.42,
+    "min_sim": 0.44,
+    "resolution": 0.15
+  },
+  "datasets": {
+    "lfw": {
+      "dataset_dir": "work/benchmarks/lfw",
+      "cache_npz": "work/benchmarks/lfw_insightface_3000.npz",
+      "metadata": {
+        "backend": "insightface",
+        "model_name": "buffalo_l",
+        "det_size": [
+          320,
+          320
+        ],
+        "total_images": 3000,
+        "detected_faces": 3000,
+        "missed_images": 0,
+        "extract_seconds": 495.19
+      },
+      "stage1": {
+        "distance_threshold": 0.42,
+        "runtime_seconds": 0.2362,
+        "metrics": {
+          "n_faces": 3000,
+          "n_people": 1411,
+          "n_singletons": 922,
+          "n_clusters": 1561,
+          "multi_clusters": 469,
+          "pure_multi_clusters": 466,
+          "pure_cluster_rate": 0.993603,
+          "impure_clusters": 3,
+          "faces_in_multi": 1908,
+          "false_assignments": 3,
+          "false_assignment_rate": 0.001572,
+          "singletons_absorbed": 4,
+          "b3_prec": 0.999,
+          "b3_rec": 0.916499,
+          "b3_f1": 0.955973,
+          "b3_f05": 0.981333,
+          "pair_prec": 0.999584,
+          "pair_rec": 0.816246,
+          "pair_f1": 0.898659,
+          "multi_coverage": 0.916266,
+          "mean_clusters_per_multi_person": 1.3129,
+          "median_clusters_per_multi_person": 1.0,
+          "largest_cluster_recall_ge5": 0.902015,
+          "faces_per_cluster_click": 4.0682
+        },
+        "worst_impure_clusters": [
+          {
+            "cluster_id": 1130,
+            "size": 2,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Martha_Bowen",
+                "count": 1
+              },
+              {
+                "name": "Gabrielle_Rose",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "cluster_id": 968,
+            "size": 2,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Janica_Kostelic",
+                "count": 1
+              },
+              {
+                "name": "Anja_Paerson",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "cluster_id": 1471,
+            "size": 2,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "John_Barnett",
+                "count": 1
+              },
+              {
+                "name": "John_Burnett",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "full_pipeline": {
+        "distance_threshold": 0.42,
+        "min_sim": 0.44,
+        "resolution": 0.15,
+        "stage1_seconds": 0.2362,
+        "stage2_seconds": 0.2374,
+        "runtime_seconds": 0.4737,
+        "metrics": {
+          "n_faces": 3000,
+          "n_people": 1411,
+          "n_singletons": 922,
+          "n_clusters": 1422,
+          "multi_clusters": 487,
+          "pure_multi_clusters": 484,
+          "pure_cluster_rate": 0.99384,
+          "impure_clusters": 3,
+          "faces_in_multi": 2065,
+          "false_assignments": 3,
+          "false_assignment_rate": 0.001453,
+          "singletons_absorbed": 4,
+          "b3_prec": 0.999,
+          "b3_rec": 0.993965,
+          "b3_f1": 0.996476,
+          "b3_f05": 0.997989,
+          "pair_prec": 0.999656,
+          "pair_rec": 0.988218,
+          "pair_f1": 0.993904,
+          "multi_coverage": 0.991819,
+          "mean_clusters_per_multi_person": 1.0286,
+          "median_clusters_per_multi_person": 1.0,
+          "largest_cluster_recall_ge5": 0.998916,
+          "faces_per_cluster_click": 4.2402
+        },
+        "worst_impure_clusters": [
+          {
+            "cluster_id": 443,
+            "size": 2,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Martha_Bowen",
+                "count": 1
+              },
+              {
+                "name": "Gabrielle_Rose",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "cluster_id": 343,
+            "size": 2,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Janica_Kostelic",
+                "count": 1
+              },
+              {
+                "name": "Anja_Paerson",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "cluster_id": 478,
+            "size": 2,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "John_Barnett",
+                "count": 1
+              },
+              {
+                "name": "John_Burnett",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "sweep": [
+        {
+          "name": "UPGMA 0.38 (Stage 1)",
+          "distance_threshold": 0.38,
+          "min_sim": null,
+          "resolution": null,
+          "runtime_seconds": 0.2124,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1692,
+            "multi_clusters": 455,
+            "pure_multi_clusters": 452,
+            "pure_cluster_rate": 0.993407,
+            "impure_clusters": 3,
+            "faces_in_multi": 1763,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001702,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.848814,
+            "b3_f1": 0.917804,
+            "b3_f05": 0.964856,
+            "pair_prec": 0.999511,
+            "pair_rec": 0.694007,
+            "pair_f1": 0.819203,
+            "multi_coverage": 0.846487,
+            "mean_clusters_per_multi_person": 1.5808,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.813645,
+            "faces_per_cluster_click": 3.8747
+          }
+        },
+        {
+          "name": "UPGMA 0.42 (Stage 1)",
+          "distance_threshold": 0.42,
+          "min_sim": null,
+          "resolution": null,
+          "runtime_seconds": 0.1852,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1561,
+            "multi_clusters": 469,
+            "pure_multi_clusters": 466,
+            "pure_cluster_rate": 0.993603,
+            "impure_clusters": 3,
+            "faces_in_multi": 1908,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001572,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.916499,
+            "b3_f1": 0.955973,
+            "b3_f05": 0.981333,
+            "pair_prec": 0.999584,
+            "pair_rec": 0.816246,
+            "pair_f1": 0.898659,
+            "multi_coverage": 0.916266,
+            "mean_clusters_per_multi_person": 1.3129,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.902015,
+            "faces_per_cluster_click": 4.0682
+          }
+        },
+        {
+          "name": "UPGMA 0.48 (Stage 1)",
+          "distance_threshold": 0.48,
+          "min_sim": null,
+          "resolution": null,
+          "runtime_seconds": 0.1998,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1469,
+            "multi_clusters": 477,
+            "pure_multi_clusters": 474,
+            "pure_cluster_rate": 0.993711,
+            "impure_clusters": 3,
+            "faces_in_multi": 2008,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001494,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.967699,
+            "b3_f1": 0.9831,
+            "b3_f05": 0.992579,
+            "pair_prec": 0.999635,
+            "pair_rec": 0.930101,
+            "pair_f1": 0.963615,
+            "multi_coverage": 0.964389,
+            "mean_clusters_per_multi_person": 1.1247,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.967977,
+            "faces_per_cluster_click": 4.2096
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.55, 0.25)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.55,
+          "resolution": 0.25,
+          "runtime_seconds": 0.4251,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1489,
+            "multi_clusters": 472,
+            "pure_multi_clusters": 469,
+            "pure_cluster_rate": 0.993644,
+            "impure_clusters": 3,
+            "faces_in_multi": 1983,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001513,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.957414,
+            "b3_f1": 0.977765,
+            "b3_f05": 0.990396,
+            "pair_prec": 0.999625,
+            "pair_rec": 0.90631,
+            "pair_f1": 0.950683,
+            "multi_coverage": 0.952358,
+            "mean_clusters_per_multi_person": 1.1656,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.950352,
+            "faces_per_cluster_click": 4.2013
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.52, 0.20)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.52,
+          "resolution": 0.2,
+          "runtime_seconds": 0.3909,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1460,
+            "multi_clusters": 479,
+            "pure_multi_clusters": 476,
+            "pure_cluster_rate": 0.993737,
+            "impure_clusters": 3,
+            "faces_in_multi": 2019,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001486,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.972636,
+            "b3_f1": 0.985642,
+            "b3_f05": 0.993613,
+            "pair_prec": 0.999638,
+            "pair_rec": 0.937238,
+            "pair_f1": 0.967433,
+            "multi_coverage": 0.969682,
+            "mean_clusters_per_multi_person": 1.1063,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.97475,
+            "faces_per_cluster_click": 4.215
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.48, 0.20)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.48,
+          "resolution": 0.2,
+          "runtime_seconds": 0.3959,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1436,
+            "multi_clusters": 480,
+            "pure_multi_clusters": 477,
+            "pure_cluster_rate": 0.99375,
+            "impure_clusters": 3,
+            "faces_in_multi": 2044,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001468,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.987969,
+            "b3_f1": 0.993454,
+            "b3_f05": 0.996774,
+            "pair_prec": 0.999654,
+            "pair_rec": 0.981421,
+            "pair_f1": 0.990453,
+            "multi_coverage": 0.981713,
+            "mean_clusters_per_multi_person": 1.0573,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.992505,
+            "faces_per_cluster_click": 4.2583
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.44, 0.25)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.44,
+          "resolution": 0.25,
+          "runtime_seconds": 0.4054,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1425,
+            "multi_clusters": 487,
+            "pure_multi_clusters": 484,
+            "pure_cluster_rate": 0.99384,
+            "impure_clusters": 3,
+            "faces_in_multi": 2062,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001455,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.992631,
+            "b3_f1": 0.995806,
+            "b3_f05": 0.99772,
+            "pair_prec": 0.999656,
+            "pair_rec": 0.987538,
+            "pair_f1": 0.99356,
+            "multi_coverage": 0.990375,
+            "mean_clusters_per_multi_person": 1.0348,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.998916,
+            "faces_per_cluster_click": 4.2341
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.44, 0.15)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.44,
+          "resolution": 0.15,
+          "runtime_seconds": 0.3908,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1422,
+            "multi_clusters": 487,
+            "pure_multi_clusters": 484,
+            "pure_cluster_rate": 0.99384,
+            "impure_clusters": 3,
+            "faces_in_multi": 2065,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001453,
+            "singletons_absorbed": 4,
+            "b3_prec": 0.999,
+            "b3_rec": 0.993965,
+            "b3_f1": 0.996476,
+            "b3_f05": 0.997989,
+            "pair_prec": 0.999656,
+            "pair_rec": 0.988218,
+            "pair_f1": 0.993904,
+            "multi_coverage": 0.991819,
+            "mean_clusters_per_multi_person": 1.0286,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.998916,
+            "faces_per_cluster_click": 4.2402
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.40, 0.15)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.4,
+          "resolution": 0.15,
+          "runtime_seconds": 0.3951,
+          "metrics": {
+            "n_faces": 3000,
+            "n_people": 1411,
+            "n_singletons": 922,
+            "n_clusters": 1419,
+            "multi_clusters": 489,
+            "pure_multi_clusters": 485,
+            "pure_cluster_rate": 0.99182,
+            "impure_clusters": 4,
+            "faces_in_multi": 2070,
+            "false_assignments": 4,
+            "false_assignment_rate": 0.001932,
+            "singletons_absorbed": 6,
+            "b3_prec": 0.998667,
+            "b3_rec": 0.994465,
+            "b3_f1": 0.996561,
+            "b3_f05": 0.997823,
+            "pair_prec": 0.999542,
+            "pair_rec": 0.988558,
+            "pair_f1": 0.994019,
+            "multi_coverage": 0.993263,
+            "mean_clusters_per_multi_person": 1.0245,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": 0.998916,
+            "faces_per_cluster_click": 4.2331
+          }
+        }
+      ]
+    },
+    "cplfw": {
+      "dataset_dir": "work/benchmarks/cplfw",
+      "cache_npz": "work/benchmarks/cplfw_insightface_3000.npz",
+      "metadata": {
+        "backend": "insightface",
+        "model_name": "buffalo_l",
+        "det_size": [
+          320,
+          320
+        ],
+        "total_images": 3000,
+        "detected_faces": 2989,
+        "detection_rate": 0.996333,
+        "missed_images": 11,
+        "extract_seconds": 589.12
+      },
+      "stage1": {
+        "distance_threshold": 0.42,
+        "runtime_seconds": 0.1978,
+        "metrics": {
+          "n_faces": 2989,
+          "n_people": 1011,
+          "n_singletons": 8,
+          "n_clusters": 2455,
+          "multi_clusters": 437,
+          "pure_multi_clusters": 435,
+          "pure_cluster_rate": 0.995423,
+          "impure_clusters": 2,
+          "faces_in_multi": 971,
+          "false_assignments": 2,
+          "false_assignment_rate": 0.00206,
+          "singletons_absorbed": 0,
+          "b3_prec": 0.999219,
+          "b3_rec": 0.478978,
+          "b3_f1": 0.647551,
+          "b3_f05": 0.820897,
+          "pair_prec": 0.995246,
+          "pair_rec": 0.212665,
+          "pair_f1": 0.350446,
+          "multi_coverage": 0.32573,
+          "mean_clusters_per_multi_person": 2.4417,
+          "median_clusters_per_multi_person": 3.0,
+          "largest_cluster_recall_ge5": null,
+          "faces_per_cluster_click": 2.222
+        },
+        "worst_impure_clusters": [
+          {
+            "cluster_id": 917,
+            "size": 3,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Keith_Urban",
+                "count": 2
+              },
+              {
+                "name": "Nicole_Kidman",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "cluster_id": 1671,
+            "size": 2,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Felipe_De_Borbon",
+                "count": 1
+              },
+              {
+                "name": "Prince_Felipe",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "full_pipeline": {
+        "distance_threshold": 0.42,
+        "min_sim": 0.44,
+        "resolution": 0.15,
+        "stage1_seconds": 0.1978,
+        "stage2_seconds": 0.2122,
+        "runtime_seconds": 0.41,
+        "metrics": {
+          "n_faces": 2989,
+          "n_people": 1011,
+          "n_singletons": 8,
+          "n_clusters": 1534,
+          "multi_clusters": 853,
+          "pure_multi_clusters": 850,
+          "pure_cluster_rate": 0.996483,
+          "impure_clusters": 3,
+          "faces_in_multi": 2308,
+          "false_assignments": 5,
+          "false_assignment_rate": 0.002166,
+          "singletons_absorbed": 1,
+          "b3_prec": 0.998048,
+          "b3_rec": 0.797257,
+          "b3_f1": 0.886424,
+          "b3_f05": 0.950187,
+          "pair_prec": 0.993217,
+          "pair_rec": 0.694209,
+          "pair_f1": 0.817221,
+          "multi_coverage": 0.773901,
+          "mean_clusters_per_multi_person": 1.5244,
+          "median_clusters_per_multi_person": 1.0,
+          "largest_cluster_recall_ge5": null,
+          "faces_per_cluster_click": 2.7057
+        },
+        "worst_impure_clusters": [
+          {
+            "cluster_id": 0,
+            "size": 6,
+            "false_assignments": 3,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Felipe_De_Borbon",
+                "count": 3
+              },
+              {
+                "name": "Prince_Felipe",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "cluster_id": 1,
+            "size": 4,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Keith_Urban",
+                "count": 3
+              },
+              {
+                "name": "Nicole_Kidman",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "cluster_id": 390,
+            "size": 3,
+            "false_assignments": 1,
+            "num_people": 2,
+            "mix": [
+              {
+                "name": "Philip_Murtaugh",
+                "count": 2
+              },
+              {
+                "name": "Philip_Mutaugh",
+                "count": 1
+              }
+            ]
+          }
+        ]
+      },
+      "sweep": [
+        {
+          "name": "UPGMA 0.38 (Stage 1)",
+          "distance_threshold": 0.38,
+          "min_sim": null,
+          "resolution": null,
+          "runtime_seconds": 0.2173,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 2663,
+            "multi_clusters": 282,
+            "pure_multi_clusters": 280,
+            "pure_cluster_rate": 0.992908,
+            "impure_clusters": 2,
+            "faces_in_multi": 608,
+            "false_assignments": 2,
+            "false_assignment_rate": 0.003289,
+            "singletons_absorbed": 0,
+            "b3_prec": 0.999331,
+            "b3_rec": 0.420654,
+            "b3_f1": 0.59208,
+            "b3_f05": 0.783707,
+            "pair_prec": 0.994595,
+            "pair_rec": 0.124619,
+            "pair_f1": 0.221487,
+            "multi_coverage": 0.203958,
+            "mean_clusters_per_multi_person": 2.6491,
+            "median_clusters_per_multi_person": 3.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.156
+          }
+        },
+        {
+          "name": "UPGMA 0.42 (Stage 1)",
+          "distance_threshold": 0.42,
+          "min_sim": null,
+          "resolution": null,
+          "runtime_seconds": 0.1961,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 2455,
+            "multi_clusters": 437,
+            "pure_multi_clusters": 435,
+            "pure_cluster_rate": 0.995423,
+            "impure_clusters": 2,
+            "faces_in_multi": 971,
+            "false_assignments": 2,
+            "false_assignment_rate": 0.00206,
+            "singletons_absorbed": 0,
+            "b3_prec": 0.999219,
+            "b3_rec": 0.478978,
+            "b3_f1": 0.647551,
+            "b3_f05": 0.820897,
+            "pair_prec": 0.995246,
+            "pair_rec": 0.212665,
+            "pair_f1": 0.350446,
+            "multi_coverage": 0.32573,
+            "mean_clusters_per_multi_person": 2.4417,
+            "median_clusters_per_multi_person": 3.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.222
+          }
+        },
+        {
+          "name": "UPGMA 0.48 (Stage 1)",
+          "distance_threshold": 0.48,
+          "min_sim": null,
+          "resolution": null,
+          "runtime_seconds": 0.1847,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 2070,
+            "multi_clusters": 666,
+            "pure_multi_clusters": 663,
+            "pure_cluster_rate": 0.995495,
+            "impure_clusters": 3,
+            "faces_in_multi": 1585,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.001893,
+            "singletons_absorbed": 1,
+            "b3_prec": 0.998718,
+            "b3_rec": 0.599643,
+            "b3_f1": 0.74936,
+            "b3_f05": 0.8814,
+            "pair_prec": 0.994885,
+            "pair_rec": 0.395191,
+            "pair_f1": 0.565681,
+            "multi_coverage": 0.531365,
+            "mean_clusters_per_multi_person": 2.0588,
+            "median_clusters_per_multi_person": 2.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.3799
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.55, 0.25)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.55,
+          "resolution": 0.25,
+          "runtime_seconds": 0.3984,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 2170,
+            "multi_clusters": 564,
+            "pure_multi_clusters": 561,
+            "pure_cluster_rate": 0.994681,
+            "impure_clusters": 3,
+            "faces_in_multi": 1383,
+            "false_assignments": 3,
+            "false_assignment_rate": 0.002169,
+            "singletons_absorbed": 1,
+            "b3_prec": 0.998718,
+            "b3_rec": 0.577451,
+            "b3_f1": 0.731788,
+            "b3_f05": 0.871553,
+            "pair_prec": 0.994419,
+            "pair_rec": 0.362005,
+            "pair_f1": 0.530785,
+            "multi_coverage": 0.463603,
+            "mean_clusters_per_multi_person": 2.1585,
+            "median_clusters_per_multi_person": 2.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.4521
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.52, 0.20)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.52,
+          "resolution": 0.2,
+          "runtime_seconds": 0.3998,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 1982,
+            "multi_clusters": 666,
+            "pure_multi_clusters": 663,
+            "pure_cluster_rate": 0.995495,
+            "impure_clusters": 3,
+            "faces_in_multi": 1673,
+            "false_assignments": 4,
+            "false_assignment_rate": 0.002391,
+            "singletons_absorbed": 1,
+            "b3_prec": 0.998383,
+            "b3_rec": 0.638564,
+            "b3_f1": 0.778927,
+            "b3_f05": 0.897264,
+            "pair_prec": 0.993333,
+            "pair_rec": 0.454114,
+            "pair_f1": 0.623286,
+            "multi_coverage": 0.560886,
+            "mean_clusters_per_multi_person": 1.9711,
+            "median_clusters_per_multi_person": 2.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.512
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.48, 0.20)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.48,
+          "resolution": 0.2,
+          "runtime_seconds": 0.3984,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 1729,
+            "multi_clusters": 780,
+            "pure_multi_clusters": 776,
+            "pure_cluster_rate": 0.994872,
+            "impure_clusters": 4,
+            "faces_in_multi": 2040,
+            "false_assignments": 5,
+            "false_assignment_rate": 0.002451,
+            "singletons_absorbed": 1,
+            "b3_prec": 0.998048,
+            "b3_rec": 0.726218,
+            "b3_f1": 0.840706,
+            "b3_f05": 0.928536,
+            "pair_prec": 0.994259,
+            "pair_rec": 0.586522,
+            "pair_f1": 0.737806,
+            "multi_coverage": 0.683999,
+            "mean_clusters_per_multi_person": 1.7198,
+            "median_clusters_per_multi_person": 2.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.6154
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.44, 0.25)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.44,
+          "resolution": 0.25,
+          "runtime_seconds": 0.3928,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 1662,
+            "multi_clusters": 854,
+            "pure_multi_clusters": 850,
+            "pure_cluster_rate": 0.995316,
+            "impure_clusters": 4,
+            "faces_in_multi": 2181,
+            "false_assignments": 5,
+            "false_assignment_rate": 0.002293,
+            "singletons_absorbed": 1,
+            "b3_prec": 0.998048,
+            "b3_rec": 0.739712,
+            "b3_f1": 0.849678,
+            "b3_f05": 0.932888,
+            "pair_prec": 0.994451,
+            "pair_rec": 0.606841,
+            "pair_f1": 0.753733,
+            "multi_coverage": 0.731298,
+            "mean_clusters_per_multi_person": 1.653,
+            "median_clusters_per_multi_person": 2.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.5539
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.44, 0.15)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.44,
+          "resolution": 0.15,
+          "runtime_seconds": 0.3836,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 1534,
+            "multi_clusters": 853,
+            "pure_multi_clusters": 850,
+            "pure_cluster_rate": 0.996483,
+            "impure_clusters": 3,
+            "faces_in_multi": 2308,
+            "false_assignments": 5,
+            "false_assignment_rate": 0.002166,
+            "singletons_absorbed": 1,
+            "b3_prec": 0.998048,
+            "b3_rec": 0.797257,
+            "b3_f1": 0.886424,
+            "b3_f05": 0.950187,
+            "pair_prec": 0.993217,
+            "pair_rec": 0.694209,
+            "pair_f1": 0.817221,
+            "multi_coverage": 0.773901,
+            "mean_clusters_per_multi_person": 1.5244,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.7057
+          }
+        },
+        {
+          "name": "UPGMA 0.42 + Leiden(0.40, 0.15)",
+          "distance_threshold": 0.42,
+          "min_sim": 0.4,
+          "resolution": 0.15,
+          "runtime_seconds": 0.3982,
+          "metrics": {
+            "n_faces": 2989,
+            "n_people": 1011,
+            "n_singletons": 8,
+            "n_clusters": 1388,
+            "multi_clusters": 915,
+            "pure_multi_clusters": 912,
+            "pure_cluster_rate": 0.996721,
+            "impure_clusters": 3,
+            "faces_in_multi": 2516,
+            "false_assignments": 5,
+            "false_assignment_rate": 0.001987,
+            "singletons_absorbed": 1,
+            "b3_prec": 0.998048,
+            "b3_rec": 0.848667,
+            "b3_f1": 0.917316,
+            "b3_f05": 0.964108,
+            "pair_prec": 0.993897,
+            "pair_rec": 0.772096,
+            "pair_f1": 0.869068,
+            "multi_coverage": 0.843677,
+            "mean_clusters_per_multi_person": 1.3789,
+            "median_clusters_per_multi_person": 1.0,
+            "largest_cluster_recall_ge5": null,
+            "faces_per_cluster_click": 2.7497
+          }
+        }
+      ]
+    }
+  }
+}

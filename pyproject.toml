@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "who-that-face-labeler"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["numpy", "opencv-python"]
+dependencies = ["igraph", "leidenalg", "numpy", "opencv-python", "scipy"]
 
 [project.optional-dependencies]
 web = ["fastapi", "uvicorn"]
