@@ -26,9 +26,11 @@ class InsightFaceExtractor:
         return primary["embedding"]
 
     def get_all_embeddings(self, img_bgr: np.ndarray) -> list[FaceEmbedding]:
+        """Detect all faces in a BGR image and return bounding boxes, scores, and 512-D embeddings."""
         return [
             {
                 "bbox": [round(float(v), 1) for v in face.bbox],
+                "det_score": float(face.det_score),
                 "embedding": np.asarray(face.embedding, dtype=np.float32),
             }
             for face in self.app.get(img_bgr)

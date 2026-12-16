@@ -1,21 +1,20 @@
-from contextlib import closing, nullcontext
+from contextlib import closing
 import json
-import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
+from tqdm import tqdm
 
 from ..extractors.factory import create_extractor
 from ..recognition.matching import l2_normalize
 from ..storage.sqlite import check_or_record_model, open_db
 
-from tqdm import tqdm
-
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
 def save_face_crop(img: np.ndarray, bbox: list[float], out_path: Path, size: int = 160) -> None:
+    """Save a padded square JPEG preview crop expanded by 1.35x around the face bounding box."""
     h, w = img.shape[:2]
     x1, y1, x2, y2 = [float(v) for v in bbox]
     bw, bh = max(1.0, x2 - x1), max(1.0, y2 - y1)
@@ -41,6 +40,7 @@ def save_face_crop(img: np.ndarray, bbox: list[float], out_path: Path, size: int
 
 
 def extract_folder(args) -> None:
+    """Detect faces in all new images under input_folder, store L2-normalized embeddings in SQLite, and save crops."""
     input_dir = Path(args.input_folder).resolve()
     workspace = Path(args.workspace).resolve()
     with closing(open_db(workspace)) as conn:
@@ -75,15 +75,9 @@ def extract_folder(args) -> None:
         added_images = 0
         added_faces = 0
 
-        image_paths = [path for path, _ in pending]
-        bar = (
-            tqdm(image_paths, total=len(image_paths), desc="Extracting", unit="img", dynamic_ncols=True)
-        )
-        progress = bar
-        with progress as paths:
-            for index, ((_, rel_path), image_path) in enumerate(
-                zip(pending, paths), start=1
-            ):
+        bar = tqdm(pending, total=len(pending), desc="Extracting", unit="img", dynamic_ncols=True)
+        with bar as items:
+            for image_path, rel_path in items:
                 img = cv2.imread(str(image_path))
                 if img is None:
                     message = f"[warn] Could not read image: {rel_path}"

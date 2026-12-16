@@ -23,6 +23,11 @@ def cluster_embeddings(
     image_ids: np.ndarray,
     distance_threshold: float,
 ) -> np.ndarray:
+    """Stage 1: Constrained average-linkage clustering (UPGMA) on cosine distances.
+
+    Enforces a same-photo cannot-link prior by assigning a prohibitive distance
+    penalty to face pairs sharing an image_id before cutting at distance_threshold.
+    """
     n = len(embeddings)
     if n <= 1 or distance_threshold < 0.0:
         return np.arange(n, dtype=np.int64)
@@ -38,6 +43,7 @@ def cluster_embeddings(
 
 
 def pick_cluster_samples(embeddings: np.ndarray, limit: int = 10) -> list[tuple[int, float]]:
+    """Select representative faces ordered from closest to the cluster medoid to farthest outliers."""
     dist_mat = np.clip(1.0 - (embeddings @ embeddings.T), 0.0, 2.0)
     medoid_idx = int(np.argmin(dist_mat.mean(axis=1)))
     order = np.argsort(dist_mat[medoid_idx]).tolist()
@@ -51,6 +57,7 @@ def score_candidates(
     exemplar_matrices: list[np.ndarray],
     top_k: int,
 ) -> np.ndarray:
+    """Score candidate faces against each person via mean top-k cosine similarity to verified exemplars."""
     scores = np.full((cand_matrix.shape[0], len(exemplar_matrices)), -1.0, dtype=np.float32)
     for idx, mat in enumerate(exemplar_matrices):
         sims = cand_matrix @ mat.T
@@ -68,6 +75,7 @@ def plan_propagation(
     verified_pairs: set[tuple[int, int]],
     high_thresh: float,
 ) -> dict[int, int]:
+    """Assign high-confidence faces per image via maximum-weight bipartite matching (Hungarian algorithm)."""
     if not face_ids or not person_ids:
         return {}
 
@@ -99,6 +107,12 @@ def merge_confident_clusters(
     min_sim: float = 0.44,
     resolution: float = 0.15,
 ) -> np.ndarray:
+    """Stage 2: Refine sub-clusters using Signed Leiden CPM community detection.
+
+    Builds a signed graph with positive cosine-similarity edges (>= min_sim) for
+    cross-image pairs and large negative penalty edges for same-image pairs to
+    enforce cannot-link while recombining pose and lighting sub-clusters.
+    """
     n = len(embeddings)
     if n <= 1:
         return labels.copy()

@@ -39,11 +39,13 @@ def main(argv: list[str] | None = None) -> None:
     extract.add_argument("--ctx_id", type=int, default=-1)
     extract.add_argument("--cache_dir", type=Path, default=Path.home() / ".cache" / "face-embeddings")
 
-    cluster = sub.add_parser("cluster")
+    cluster = sub.add_parser("cluster", help="Two-stage constrained clustering (UPGMA + Signed Leiden CPM)")
     cluster.add_argument("--workspace", required=True)
-    cluster.add_argument("--distance_threshold", type=float, default=0.42)
-    cluster.add_argument("--min_face_size", type=int, default=48)
-    cluster.add_argument("--min_det_score", type=float, default=0.5)
+    cluster.add_argument("--distance_threshold", type=float, default=0.42, help="Stage 1 UPGMA cosine distance cutoff")
+    cluster.add_argument("--min_sim", type=float, default=0.44, help="Stage 2 Leiden positive-edge cosine similarity floor")
+    cluster.add_argument("--resolution", type=float, default=0.15, help="Stage 2 Leiden CPM resolution parameter")
+    cluster.add_argument("--min_face_size", type=int, default=48, help="Minimum bounding-box short side (px) to cluster")
+    cluster.add_argument("--min_det_score", type=float, default=0.5, help="Minimum detector confidence score to cluster")
 
     serve = sub.add_parser("serve")
     serve.add_argument("--input_folder", required=True)

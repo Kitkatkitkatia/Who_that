@@ -6,12 +6,21 @@ build-backend = "setuptools.build_meta"
 name = "who-that-face-labeler"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["igraph", "leidenalg", "numpy", "opencv-python", "scipy"]
+dependencies = [
+    "igraph>=0.11",
+    "leidenalg>=0.10",
+    "numpy>=1.26",
+    "opencv-python>=4.9",
+    "scipy>=1.12",
+    "tqdm>=4.66",
+]
 
 [project.optional-dependencies]
-web = ["fastapi", "uvicorn"]
-auraface = ["onnxruntime"]
-insightface = ["insightface"]
+web = ["fastapi>=0.110", "uvicorn>=0.29"]
+auraface = ["onnxruntime>=1.18"]
+insightface = ["insightface>=0.7", "onnxruntime>=1.18"]
+benchmark = ["matplotlib>=3.8", "onnxruntime>=1.18"]
+buildings = ["Pillow>=10.0", "torch>=2.2", "transformers>=4.40", "huggingface-hub>=0.23"]
 
 [project.scripts]
 face-labeler = "face_labeler.cli:main"

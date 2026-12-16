@@ -212,6 +212,9 @@ _WORKER_DEGRADATION: dict | None = None
 def _apply_degradation(img: np.ndarray, cfg: dict | None) -> np.ndarray:
     if not cfg:
         return img
+    if cfg.get("grayscale"):
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        img = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
     scale = float(cfg.get("scale", 1.0))
     if scale < 1.0:
         h, w = img.shape[:2]
@@ -284,19 +287,19 @@ def _init_worker(
         )
 
 
-def _extract_one(item: tuple[str, str]) -> tuple[str, np.ndarray | None, float | None]:
-    person_name, img_path = item
+def _extract_one(item: tuple[int, str, str]) -> tuple[int, str, np.ndarray | None, float | None]:
+    idx, person_name, img_path = item
     img = cv2.imread(img_path)
     if img is None:
-        return person_name, None, None
+        return idx, person_name, None, None
     img = _apply_degradation(img, _WORKER_DEGRADATION)
     h, w = img.shape[:2]
     face = pick_subject_face(_WORKER_EXTRACTOR.get_all_embeddings(img), w, h)  # type: ignore[union-attr]
     if face is None:
-        return person_name, None, None
+        return idx, person_name, None, None
     x1, y1, x2, y2 = face["bbox"]
     short_side = float(min(x2 - x1, y2 - y1))
-    return person_name, l2_normalize(face["embedding"]), short_side
+    return idx, person_name, l2_normalize(face["embedding"]), short_side
 
 
 def extract_or_load_embeddings(
@@ -327,10 +330,11 @@ def extract_or_load_embeddings(
     names: list[str] = []
     embeddings: list[np.ndarray] = []
     true_labels: list[int] = []
+    item_indices: list[int] = []
     face_sizes: list[float] = []
     missed = 0
 
-    str_items = [(name, str(p)) for name, p in items]
+    str_items = [(i, name, str(p)) for i, (name, p) in enumerate(items)]
     ort_threads = max(1, (os.cpu_count() or 4) // max(workers, 1)) if ctx_id < 0 else 0
     ort_threads = min(ort_threads, 2) if workers > 1 else min(ort_threads, 4)
 
@@ -342,7 +346,7 @@ def extract_or_load_embeddings(
             initargs=(backend, model_name, det_thresh, det_size, ctx_id, str(cache_dir), ort_threads, degradation),
         ) as pool:
             results = pool.map(_extract_one, str_items, chunksize=8)
-            for person_name, emb, short_side in tqdm(
+            for idx, person_name, emb, short_side in tqdm(
                 results, total=len(str_items), desc=f"Extracting ({backend} x{workers})", unit="img"
             ):
                 if emb is None:
@@ -353,11 +357,12 @@ def extract_or_load_embeddings(
                     names.append(person_name)
                 embeddings.append(emb)
                 true_labels.append(name_to_id[person_name])
+                item_indices.append(idx)
                 if short_side is not None:
                     face_sizes.append(short_side)
     else:
         _init_worker(backend, model_name, det_thresh, det_size, ctx_id, str(cache_dir), ort_threads, degradation)
-        for person_name, emb, short_side in tqdm(
+        for idx, person_name, emb, short_side in tqdm(
             map(_extract_one, str_items), total=len(str_items), desc=f"Extracting ({backend})", unit="img"
         ):
             if emb is None:
@@ -368,15 +373,17 @@ def extract_or_load_embeddings(
                 names.append(person_name)
             embeddings.append(emb)
             true_labels.append(name_to_id[person_name])
+            item_indices.append(idx)
             if short_side is not None:
                 face_sizes.append(short_side)
     extract_seconds = time.perf_counter() - t0
 
     emb_mat = np.vstack(embeddings).astype(np.float32)
     lbl_arr = np.asarray(true_labels, dtype=np.int64)
+    idx_arr = np.asarray(item_indices, dtype=np.int64)
     meta = {
         "backend": backend,
-        "model_name": model_name,
+        "model_name": model_name if backend == "insightface" else "auraface",
         "det_size": list(det_size),
         "degradation": degradation,
         "median_face_px": round(float(np.median(face_sizes)), 1) if face_sizes else None,
@@ -392,6 +399,7 @@ def extract_or_load_embeddings(
         cache_path,
         embeddings=emb_mat,
         true_labels=lbl_arr,
+        item_indices=idx_arr,
         names=np.asarray(names),
         meta_json=np.asarray(json.dumps(meta)),
     )
@@ -1080,13 +1088,191 @@ def run_dataset_benchmark(
     }
 
 
+def run_bw_invariance_benchmark(dataset_name: str, dataset_dir: Path, args) -> dict:
+    """Compare All-Color, All-B&W, and Mixed 50% Color / 50% B&W on the same images."""
+    if dataset_name == "lfw":
+        dataset_dir = ensure_lfw(dataset_dir)
+    elif dataset_name in HF_DATASETS:
+        dataset_dir = ensure_hf_dataset(dataset_name, dataset_dir, max_images=args.max_images)
+
+    items = collect_labeled_images(dataset_dir, max_images=args.max_images)
+    suffix = f"_{args.max_images}" if args.max_images > 0 else "_full"
+    color_npz = dataset_dir.parent / f"{dataset_name}_{args.backend}{suffix}.npz"
+    gray_npz = dataset_dir.parent / f"{dataset_name}_gray_{args.backend}{suffix}.npz"
+
+    color_emb, color_y, color_names, color_meta = extract_or_load_embeddings(
+        items,
+        cache_path=color_npz,
+        backend=args.backend,
+        model_name=args.model_name,
+        det_thresh=args.det_thresh,
+        det_size=tuple(args.det_size),
+        ctx_id=args.ctx_id,
+        cache_dir=args.cache_dir,
+        workers=args.workers,
+        degradation=None,
+    )
+    gray_emb, gray_y, gray_names, gray_meta = extract_or_load_embeddings(
+        items,
+        cache_path=gray_npz,
+        backend=args.backend,
+        model_name=args.model_name,
+        det_thresh=args.det_thresh,
+        det_size=tuple(args.det_size),
+        ctx_id=args.ctx_id,
+        cache_dir=args.cache_dir,
+        workers=args.workers,
+        degradation={"grayscale": True},
+    )
+
+    color_raw = np.load(color_npz, allow_pickle=False)
+    gray_raw = np.load(gray_npz, allow_pickle=False)
+    color_idx = (
+        color_raw["item_indices"].astype(np.int64)
+        if "item_indices" in color_raw
+        else np.arange(len(color_emb), dtype=np.int64)
+    )
+    gray_idx = (
+        gray_raw["item_indices"].astype(np.int64)
+        if "item_indices" in gray_raw
+        else np.arange(len(gray_emb), dtype=np.int64)
+    )
+
+    # Align common detected faces by original image index for direct comparison + 50/50 mix
+    gray_pos = {int(idx): pos for pos, idx in enumerate(gray_idx.tolist())}
+    shared_c: list[int] = []
+    shared_g: list[int] = []
+    for c_pos, idx in enumerate(color_idx.tolist()):
+        if idx in gray_pos:
+            shared_c.append(c_pos)
+            shared_g.append(gray_pos[idx])
+
+    c_mat = color_emb[shared_c]
+    g_mat = gray_emb[shared_g]
+    y_shared = color_y[shared_c]
+    self_sims = np.sum(c_mat * g_mat, axis=1)
+
+    # Alternating 50% Color / 50% B&W within every person's photos
+    is_gray = np.zeros(len(c_mat), dtype=bool)
+    seen_per_person: Counter[int] = Counter()
+    for pos, pid in enumerate(y_shared.tolist()):
+        if seen_per_person[pid] % 2 == 1:
+            is_gray[pos] = True
+        seen_per_person[pid] += 1
+    mixed_mat = np.where(is_gray[:, None], g_mat, c_mat).astype(np.float32)
+
+    def _run_full(mat: np.ndarray, y_lbl: np.ndarray, nms: list[str]) -> tuple[np.ndarray, dict, float]:
+        ids = np.arange(len(mat), dtype=np.int64)
+        t0 = time.perf_counter()
+        c1 = cluster_embeddings(mat, ids, args.distance_threshold)
+        c2 = merge_confident_clusters(mat, ids, c1, min_sim=args.min_sim, resolution=args.resolution)
+        dt = time.perf_counter() - t0
+        metrics, _ = evaluate_clustering(y_lbl, c2, nms)
+        return c2, metrics, dt
+
+    _, m_color, t_color = _run_full(color_emb, color_y, color_names)
+    _, m_gray, t_gray = _run_full(gray_emb, gray_y, gray_names)
+    c_mixed, m_mixed, t_mixed = _run_full(mixed_mat, y_shared, color_names)
+
+    # Same-modality vs Cross-modality (Color <-> B&W) same-person pair recall on Mixed 50/50
+    by_person: dict[int, list[int]] = defaultdict(list)
+    for pos, pid in enumerate(y_shared.tolist()):
+        by_person[pid].append(pos)
+    same_mod_tot = same_mod_hit = 0
+    cross_mod_tot = cross_mod_hit = 0
+    for positions in by_person.values():
+        for i in range(len(positions)):
+            for j in range(i + 1, len(positions)):
+                pi, pj = positions[i], positions[j]
+                hit = int(c_mixed[pi] == c_mixed[pj])
+                if is_gray[pi] == is_gray[pj]:
+                    same_mod_tot += 1
+                    same_mod_hit += hit
+                else:
+                    cross_mod_tot += 1
+                    cross_mod_hit += hit
+
+    result = {
+        "schema_version": 1,
+        "generated_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "dataset": dataset_name,
+        "config": {
+            "backend": args.backend,
+            "model_name": args.model_name if args.backend == "insightface" else "auraface",
+            "max_images": args.max_images,
+            "distance_threshold": args.distance_threshold,
+            "min_sim": args.min_sim,
+            "resolution": args.resolution,
+        },
+        "detection": {
+            "color_detected": color_meta["detected_faces"],
+            "color_total": color_meta["total_images"],
+            "color_rate": round(color_meta["detected_faces"] / max(color_meta["total_images"], 1), 6),
+            "gray_detected": gray_meta["detected_faces"],
+            "gray_total": gray_meta["total_images"],
+            "gray_rate": round(gray_meta["detected_faces"] / max(gray_meta["total_images"], 1), 6),
+            "shared_faces": len(self_sims),
+        },
+        "embedding_self_similarity": {
+            "mean": round(float(np.mean(self_sims)), 6),
+            "std": round(float(np.std(self_sims)), 6),
+            "median": round(float(np.median(self_sims)), 6),
+            "p05": round(float(np.percentile(self_sims, 5)), 6),
+            "p01": round(float(np.percentile(self_sims, 1)), 6),
+            "min": round(float(np.min(self_sims)), 6),
+            "frac_ge_0_90": round(float(np.mean(self_sims >= 0.90)), 6),
+            "frac_ge_0_80": round(float(np.mean(self_sims >= 0.80)), 6),
+        },
+        "clustering": {
+            "all_color": {"runtime_seconds": round(t_color, 4), "metrics": m_color},
+            "all_bw": {"runtime_seconds": round(t_gray, 4), "metrics": m_gray},
+            "mixed_50_50": {
+                "runtime_seconds": round(t_mixed, 4),
+                "gray_faces": int(is_gray.sum()),
+                "color_faces": int((~is_gray).sum()),
+                "same_modality_pair_recall": round(same_mod_hit / max(same_mod_tot, 1), 6),
+                "cross_modality_pair_recall": round(cross_mod_hit / max(cross_mod_tot, 1), 6),
+                "metrics": m_mixed,
+            },
+        },
+    }
+
+    s = result["embedding_self_similarity"]
+    print(f"\n=== B&W Invariance Summary ({dataset_name.upper()}) ===")
+    print(
+        f"  Detection: Color {result['detection']['color_detected']}/{result['detection']['color_total']} "
+        f"({result['detection']['color_rate']*100:.2f}%) vs B&W {result['detection']['gray_detected']}/{result['detection']['gray_total']} "
+        f"({result['detection']['gray_rate']*100:.2f}%)"
+    )
+    print(
+        f"  cos(e_color, e_gray): mean={s['mean']:.4f} +/- {s['std']:.4f}, median={s['median']:.4f}, "
+        f"p05={s['p05']:.4f}, p01={s['p01']:.4f}, >=0.90: {s['frac_ge_0_90']*100:.1f}%"
+    )
+    for label, entry in [
+        ("All-Color", result["clustering"]["all_color"]),
+        ("All-B&W", result["clustering"]["all_bw"]),
+        ("Mixed 50/50", result["clustering"]["mixed_50_50"]),
+    ]:
+        m = entry["metrics"]
+        print(
+            f"  {label:12s}: B3-P={m['b3_prec']:.4f} B3-R={m['b3_rec']:.4f} F0.5={m['b3_f05']:.4f} "
+            f"Pair-R={m['pair_rec']:.4f} False={m['false_assignments']} Cls/P={m['mean_clusters_per_multi_person']:.2f}"
+        )
+    mx = result["clustering"]["mixed_50_50"]
+    print(
+        f"  Mixed 50/50 pair recall: same-modality={mx['same_modality_pair_recall']:.4f}, "
+        f"cross-modality (Color<->B&W)={mx['cross_modality_pair_recall']:.4f}"
+    )
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Benchmark face_labeler clustering on LFW, CPLFW, CALFW, degraded CPLFW, or any person/*.jpg folder."
     )
     parser.add_argument(
         "--dataset",
-        choices=["lfw", "cplfw", "calfw", "cplfw_48px", "cplfw_32px", "both", "all", "custom"],
+        choices=["lfw", "cplfw", "calfw", "cplfw_48px", "cplfw_32px", "both", "standard", "all", "custom"],
         default="all",
     )
     parser.add_argument("--dataset_dir", type=Path, default=None, help="Directory for --dataset custom (or override)")
@@ -1109,8 +1295,21 @@ def main() -> None:
     parser.add_argument("--min_sim", type=float, default=0.44)
     parser.add_argument("--resolution", type=float, default=0.15)
     parser.add_argument("--sweep", action="store_true", help="Run parameter sweeps and generate plots")
+    parser.add_argument("--no_plots", action="store_true", help="Skip generating heatmap/curve plots")
     parser.add_argument("--stage1_interaction", action="store_true", help="Also log full Stage 1 x Stage 2 grid")
+    parser.add_argument("--bw_invariance", action="store_true", help="Run Color vs B&W vs Mixed 50/50 invariance test")
+    parser.add_argument("--output_bw_json", type=Path, default=Path("benchmarks/bw_invariance.json"))
     args = parser.parse_args()
+
+    if args.bw_invariance:
+        ds_name = args.dataset if args.dataset in {"lfw", "cplfw", "calfw"} else "calfw"
+        ddir = args.dataset_dir or (args.work_dir / ds_name)
+        bw_report = run_bw_invariance_benchmark(ds_name, ddir, args)
+        if args.output_bw_json:
+            args.output_bw_json.parent.mkdir(parents=True, exist_ok=True)
+            args.output_bw_json.write_text(json.dumps(bw_report, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"\nSaved B&W invariance report to {args.output_bw_json}")
+        return
 
     if args.dataset == "custom":
         if args.dataset_dir is None:
@@ -1118,6 +1317,12 @@ def main() -> None:
         targets = [(args.dataset_dir.name, args.dataset_dir)]
     elif args.dataset == "both":
         targets = [("lfw", args.work_dir / "lfw"), ("cplfw", args.work_dir / "cplfw")]
+    elif args.dataset == "standard":
+        targets = [
+            ("lfw", args.work_dir / "lfw"),
+            ("cplfw", args.work_dir / "cplfw"),
+            ("calfw", args.work_dir / "calfw"),
+        ]
     elif args.dataset == "all":
         targets = [
             ("lfw", args.work_dir / "lfw"),
@@ -1156,7 +1361,7 @@ def main() -> None:
         args.output_json.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"\nSaved JSON benchmark report to {args.output_json}")
 
-    if args.sweep:
+    if args.sweep and not args.no_plots:
         std_keys = [k for k in ["lfw", "cplfw", "calfw"] if k in report["datasets"]]
         deg_keys = [k for k in ["cplfw", "cplfw_48px", "cplfw_32px"] if k in report["datasets"]]
 

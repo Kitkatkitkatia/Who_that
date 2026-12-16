@@ -1,88 +1,165 @@
-# Who_that
+# ML-Assisted Metadata Labeling for EPFL Archival Images (`Who_that`)
 
-Face and place recognition for image metadata generation on EPFL archival images from the Culturage Heritage & Innovation Center (CHC).
+**EPFL CS-433 Machine Learning, ML4Science Project**  
+*Authors: Maguette Diouf, Katia Häfliger, Robin Herberich*
 
-## Face recognition - Done
-Goal: Identify people on EPFL images
+An end-to-end, human-in-the-loop machine learning pipeline for generating structured per-image metadata (face counts, recognized personalities, and EPFL campus buildings) from the Alain Herzog archival photograph collection.
 
-Using [InsightFace](https://www.insightface.ai), an open-source tool-kit for facial analysis.
+* **Face Labeling (`src/face_labeler/`):** Detects faces, extracts L2-normalized 512-D embeddings (`InsightFace` or `AuraFace`), clusters recurring individuals via **Constrained UPGMA + Signed Leiden CPM** (enforcing same-photo cannot-link), provides a local **FastAPI** cluster-first labeling UI, propagates verified labels via per-image Hungarian matching, and exports `.json`/`.csv` metadata plus `.npz` exemplars.
+* **Building Classification (`src/scripts/*buildings*.py`, `fuzzy_kmeans.py`):** Extracts **DINOv3** visual features and performs multi-label campus building recognition using grouped data augmentation, Fuzzy k-Means, and supervised multi-label classification.
 
-1. face detection
-2. face embedding
-3. embedding clustering (K-means type)
+---
 
-Finally individual faces (each cluster) are labeled manually by users through a web app.
+## Repository Structure
 
-## Place identification - Work in Progress
-Goal: Identify EPFL buildings on images
+| Path | Purpose |
+| :--- | :--- |
+| `src/face_labeler/cli.py` | CLI entry point (`face-labeler`: `extract`, `cluster`, `serve`, `propagate`, `export`, `reset`) |
+| `src/face_labeler/extractors/` | Face detection and 512-D embedding backends (`insightface` and `auraface`) |
+| `src/face_labeler/recognition/matching.py` | Constrained UPGMA, Signed Leiden CPM, top-k scoring, and Hungarian propagation |
+| `src/face_labeler/workflows/` | Pipeline orchestration for extraction, clustering, propagation, and export |
+| `src/face_labeler/storage/sqlite.py` | SQLite workspace store (`labels.db`), undo history, and cannot-link checks |
+| `src/face_labeler/web/` | Local FastAPI web UI for cluster review, triage, bulk stragglers, and gallery audit |
+| `src/scripts/benchmark_clustering.py` | Automated LFW, CPLFW, CALFW, degradation, B&W invariance, and backend benchmarks |
+| `src/scripts/*buildings*.py`, `fuzzy_kmeans.py` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, evaluation) |
+| `src/notebooks/` | Exploratory analysis and visualization notebooks |
+| `benchmarks/` | Logged JSON benchmark sweeps and generated report figures (`.png` / `.pdf`) |
 
-Using [DINOv3](https://ai.meta.com/research/dinov3/), a vision foundation model, places are embedded and then assigned to a building class.
+---
 
-* References : embeddings of the refs images are averaged to represent embedding of the class
-* Queries : image is assigned to closest (similarity wise) class embedding
+## Setup & Installation
 
-TO DO: Fine Tuning on selected EPFL building images. 
-
-## Face vs Place
-
-Both tasks are similar, but places are a finite, known set whereas faces are numerous and not always known. These differences influence our implemented solution.
-
-# Quick start
-
-## Face Labeler
-
-Cluster-first local UI for labeling detected faces and exporting verified exemplars (`.npz`) plus per-image labels (`.json` or `.csv`).
-
-### Requirements
-
-Install the package and its UI dependencies into your face-extraction environment:
+Tested on **Linux (Python 3.12)**; requires **Python ≥ 3.10**.
 
 ```bash
-pip install -e ".[web]"
+python3 -m venv .venv
+source .venv/bin/activate
+
+# Install face labeling, web UI, and benchmarking dependencies
+pip install -e ".[web,insightface,auraface,benchmark]"
+
+# (Optional) Building classification dependencies (PyTorch + Transformers)
+pip install -e ".[buildings]"
 ```
 
-The installed `face-labeler` command is the supported entry point.
-
-### Workflow
+Alternatively, install the pinned face-labeling environment from `requirements.txt`:
 
 ```bash
-# 1. Detect faces, align/save 160x160 crops, and store embeddings in SQLite
+pip install -r requirements.txt
+pip install --no-deps -e .
+```
+
+**Pretrained model weights:**
+* **InsightFace (`buffalo_l`):** Downloaded automatically on first run to `~/.insightface/models/buffalo_l` (non-commercial research license).
+* **AuraFace (`YuNet` + `AuraFace-v1`):** Downloaded automatically on first run to `~/.cache/face-embeddings/` (Apache-2.0/MIT license).
+* **DINOv3 (buildings):** Gated weights on Hugging Face; accept the model license and run `hf auth login` before running `generate_building_embeddings.py`.
+
+---
+
+## Data Preparation & Availability
+
+Due to archival privacy and copyright constraints, raw image datasets are excluded from this repository:
+
+1. **EPFL Archival Photographs (Alain Herzog collection):** Provided offline by the EPFL archive team. Point `--input_folder` to any local photo directory to run `face-labeler`.
+2. **Public Face Benchmarks (Automatic Download):** `src/scripts/benchmark_clustering.py` automatically downloads and caches all evaluation datasets into `work/benchmarks/`:
+   * **LFW** (`13,233` images, `5,749` identities) — scikit-learn Figshare mirror.
+   * **CPLFW** (`11,648` cross-pose images) — Hugging Face (`marcelohaps/cplfw`).
+   * **CALFW** (`12,174` raw cross-age images) — Hugging Face (`marcelohaps/calfw`).
+   * **Degraded CPLFW (`~48 px`, `~32 px`)** and **Grayscale / Mixed 50-50 CALFW** — generated deterministically (`seed=0`) from the downloaded splits.
+
+---
+
+## Usage: Face Labeling Pipeline
+
+All default hyperparameters match the report (`det_thresh=0.4`, `min_store_size=24`, `min_face_size=48`, `distance_threshold=0.42`, `min_sim=0.44`, `resolution=0.15`, `low_thresh=0.32`, `high_thresh=0.50`, `top_k=3`). Run `face-labeler <cmd> --help` to inspect or override any flag.
+
+```bash
+# 1. Detect faces, save 160x160 preview crops, and store embeddings in SQLite
 face-labeler extract --input_folder ./photos --workspace ./work --backend insightface
 
-# 2. Over-cluster unlabeled faces (enforces same-photo cannot-link)
-face-labeler cluster --workspace ./work --min_face_size 48 --min_det_score 0.55 --distance_threshold 0.48
+# 2. Run two-stage constrained clustering (UPGMA + Signed Leiden CPM)
+face-labeler cluster --workspace ./work
 
-# 3. Label clusters, triage borderline faces, and bulk-assign stragglers
+# 3. Launch the local labeling UI at http://127.0.0.1:8000
 face-labeler serve --input_folder ./photos --workspace ./work
 
 # 4. Auto-assign high-confidence matches from verified exemplars
-face-labeler propagate --workspace ./work --high_thresh 0.50
+face-labeler propagate --workspace ./work
 
-# 5. Export verified exemplars and resolved image labels
-face-labeler export --workspace ./work --output_npz ./refs.npz --output_labels ./labels.json
-
-# Reset all labels while keeping the indexed faces and their embeddings
-face-labeler reset --workspace ./work --yes
+# 5. Export verified exemplars (.npz) and per-image metadata (.json or .csv)
+face-labeler export --workspace ./work --output_npz ./output/refs.npz --output_labels ./output/labels.json
 ```
 
-Open `http://127.0.0.1:8000` after starting `serve`. Re-run `cluster` -> `serve` -> `propagate` as needed; `verified` faces stay locked.
-The `reset` command clears face assignments (including ignored/auto labels), clusters, people, and undo history. It preserves face embeddings, indexed images, model metadata, and crops. It does not modify previously exported files such as `labels.json` or `refs.npz`; export again after relabeling.
+* Use `--backend auraface` with a separate `--workspace` for the open-source fallback (workspaces enforce model consistency).
+* Re-run `cluster` → `serve` → `propagate` iteratively as needed (`verified` labels stay locked), or clear labels while preserving embeddings with `face-labeler reset --workspace ./work --yes`.
 
-### UI Modes & Shortcuts
+**Labeling UI modes:**
+* **Clusters:** Largest-first bulk verification showing medoid + outlier crops, with *Ignore* (false detections) and *Hide stranger* (absorb recurring bystanders without exporting).
+* **Triage:** Keyboard-driven review of borderline faces in `[low_thresh, high_thresh)` (`1`–`5`, `Enter`, `N`, `S`, `X`, `Z`).
+* **Bulk Stragglers:** Per-person ranked retrieval with range selection (`Shift`-click) for hard poses.
+* **Images:** Per-person photo gallery with bounding-box overlays (`Space` previews full-photo context anywhere).
 
-* **Clusters:** Shows medoid crops first and farthest members last so bad merges stand out. Verify with an existing or new name, **Ignore** junk, or **Hide stranger** to absorb a recurring unknown without exporting them.
-* **Triage:** Reviews borderline faces one by one.
-  * `1`–`5`: assign candidate
-  * `Enter`: accept candidate #1
-  * `N`: new person
-  * `S`: skip for this session (returns on reload)
-  * `X`: ignore
-* **Bulk Stragglers:** Lists unassigned faces ranked by similarity to one person. Click or `Shift`-click a range to assign or ignore together.
-* **Global:** `Space` toggles the full-photo bounding-box overlay for the hovered face; `Z` undoes the last assignment.
+---
 
-### Outputs & Notes
+## Reproducing the Face-Labeling Benchmarks & Figures
 
-* `work/labels.db` holds working state, `verified` exemplars, and model metadata (`backend`, `model_id`). Use a new `--workspace` if you switch models.
-* `refs.npz` stores `(K, 512)` float32 exemplar arrays per non-hidden person and works with `get_image_face_labels.py`.
-* `labels.json` includes `width`, `height`, `faces_detected` (all stored detections), and exported `faces`. Pass `--include_auto` to include `auto` matches, or use `.csv` for `--output_labels`.
-* When hiding strangers often, keep `--high_thresh` conservative (`0.52`–`0.58`) so real people are not quietly absorbed.
+All benchmark results and report figures are tracked in [`benchmarks/`](benchmarks/):
+
+| Benchmark (`3,000` images, `InsightFace`) | Det. Rate | BCubed Prec. | BCubed Recall | BCubed F0.5 | False Assign. | Artifact |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| LFW (standard) | 100.0% | 0.999 | 0.994 | 0.998 | 3 | [clustering_sweep.json](benchmarks/clustering_sweep.json) |
+| CALFW (cross-age) | 100.0% | 0.997 | 0.918 | 0.980 | 6 | [gridsearch_heatmap.png](benchmarks/gridsearch_heatmap.png) |
+| CPLFW (`~80 px`, cross-pose) | 99.6% | 0.998 | 0.797 | 0.950 | 5 | [stage1_sweep.png](benchmarks/stage1_sweep.png) |
+| CPLFW (`~48 px`, at cutoff) | 99.7% | 0.998 | 0.658 | 0.905 | 4 | [degradation_summary.png](benchmarks/degradation_summary.png) |
+| CPLFW (`~32 px`, below cutoff) | 99.3% | 0.998 | 0.479 | 0.820 | 5 | [degradation_heatmap.png](benchmarks/degradation_heatmap.png) |
+| CALFW B&W / Mixed 50-50 | 100.0% | 0.997 | 0.908 / 0.911 | 0.978 / 0.979 | 6 / 6 | [bw_invariance.json](benchmarks/bw_invariance.json) |
+
+To reproduce all logs and figures from scratch:
+
+```bash
+# 1. Full 5-dataset sweep (InsightFace) + all 4 report figures
+python src/scripts/benchmark_clustering.py \
+    --dataset all --backend insightface --max_images 3000 --workers 8 --sweep \
+    --output_json benchmarks/clustering_sweep.json
+
+# 2. Black-and-white invariance test on CALFW (All-Color vs. All-B&W vs. Mixed 50/50)
+python src/scripts/benchmark_clustering.py \
+    --dataset calfw --backend insightface --max_images 3000 --workers 8 --bw_invariance \
+    --output_bw_json benchmarks/bw_invariance.json
+
+# 3. Backend comparison: AuraFace on LFW, CPLFW, and CALFW
+python src/scripts/benchmark_clustering.py \
+    --dataset standard --backend auraface --max_images 3000 --workers 8 --sweep --no_plots \
+    --output_json benchmarks/clustering_sweep_auraface.json
+```
+
+*Note:* Initial CPU extraction takes ~5–8 min per 3,000-image split (`--workers 8`) and caches embeddings in `work/benchmarks/*.npz`; subsequent sweep and plot re-runs take `< 30 s`. Pass `--ctx_id 0 --workers 1` to use a CUDA GPU.
+
+---
+
+## Usage: Building Classification Pipeline
+
+```bash
+# 1. Stratified train/test split (with perceptual duplicate checking)
+python src/scripts/split_buildings.py --data ./building_dataset --out ./data_split
+
+# 2. Augment training split only (preserves source-original grouping to avoid leakage)
+python src/scripts/augment_buildings.py --train ./data_split/train --out ./data_split/train_aug
+
+# 3. Extract DINOv3 embeddings
+python src/scripts/generate_building_embeddings.py --images ./data_split/train_aug --out ./emb_train.npz
+python src/scripts/generate_building_embeddings.py --images ./data_split/test      --out ./emb_test.npz
+
+# 4. Fit Fuzzy k-means with grouped cross-validation and evaluate
+python src/scripts/fuzzy_kmeans.py --embeddings ./emb_train.npz --out ./fkm_model.npz
+python src/scripts/evaluate_building.py --model ./fkm_model.npz --embeddings ./emb_test.npz
+```
+
+---
+
+## External Models, Libraries & Datasets
+
+* **Face detection & recognition:** [InsightFace](https://github.com/deepinsight/insightface) (`buffalo_l`: SCRFD + ArcFace ResNet-50), [OpenCV YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), [AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) (Apache-2.0/MIT), [ONNX Runtime](https://onnxruntime.ai/).
+* **Clustering, matching & UI:** [SciPy](https://scipy.org/), [python-igraph](https://python.igraph.org/), [leidenalg](https://github.com/vtraag/leidenalg), [FastAPI](https://fastapi.tiangolo.com/).
+* **Benchmark datasets:** [LFW (scikit-learn mirror)](https://scikit-learn.org/stable/datasets/real_world.html#the-labeled-faces-in-the-wild-face-recognition-dataset), [CALFW](https://huggingface.co/datasets/marcelohaps/calfw), [CPLFW](https://huggingface.co/datasets/marcelohaps/cplfw).
+* **Building features:** [DINOv3 (`facebook/dinov3-vith16plus-pretrain-lvd1689m`)](https://huggingface.co/facebook/dinov3-vith16plus-pretrain-lvd1689m).
