@@ -87,6 +87,7 @@ class AuraFaceExtractor:
         return self._embed(img_bgr, primary, scale)
 
     def get_all_embeddings(self, img_bgr: np.ndarray) -> list[FaceEmbedding]:
+        """Detect all faces with YuNet, align via 5 landmarks, and extract 512-D AuraFace embeddings."""
         faces, scale = self._detect(img_bgr)
         results = []
         for row in faces:
@@ -97,6 +98,7 @@ class AuraFaceExtractor:
             results.append(
                 {
                     "bbox": [round(float(x), 1), round(float(y), 1), round(float(x + w), 1), round(float(y + h), 1)],
+                    "det_score": float(row[14]),
                     "embedding": embedding,
                 }
             )

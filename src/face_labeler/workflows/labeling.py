@@ -24,6 +24,7 @@ from ..storage.sqlite import (
 
 
 def run_cluster(args) -> None:
+    """Cluster eligible unlabeled faces via Stage 1 constrained UPGMA and Stage 2 signed Leiden CPM."""
     with closing(open_db(Path(args.workspace).resolve())) as conn:
         rows = fetch_clusterable_faces(conn)
         eligible = []
@@ -45,7 +46,13 @@ def run_cluster(args) -> None:
         matrix = np.vstack(embeddings).astype(np.float32)
         image_ids = np.array([row["image_id"] for row in eligible], dtype=np.int64)
         labels = cluster_embeddings(matrix, image_ids, args.distance_threshold)
-        labels = merge_confident_clusters(matrix, image_ids, labels)
+        labels = merge_confident_clusters(
+            matrix,
+            image_ids,
+            labels,
+            min_sim=getattr(args, "min_sim", 0.44),
+            resolution=getattr(args, "resolution", 0.15),
+        )
         write_clusters(
             conn,
             [(int(cluster_id), int(row["id"])) for row, cluster_id in zip(eligible, labels)],
@@ -55,6 +62,7 @@ def run_cluster(args) -> None:
 
 
 def run_propagate(args) -> None:
+    """Auto-assign unlabeled faces matching verified exemplars via per-image bipartite matching."""
     with closing(open_db(Path(args.workspace).resolve())) as conn:
         people = load_verified_exemplars(conn, include_hidden=True)
         if not people:

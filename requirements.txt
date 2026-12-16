@@ -1,7 +1,19 @@
-insightface==2.1
-ipython==8.12.3
-matplotlib==3.11.2
+# Core face-labeling and clustering dependencies (tested on Python 3.12)
+igraph==1.0.0
+leidenalg==0.12.0
 numpy==2.5.5
+opencv-python==5.1.0.95
+scipy==1.18.1
+tqdm==4.70.1
+
+# Face recognition backends
+insightface==2.1
 onnxruntime==1.32.0
-opencv_python==5.1.0.95
+
+# Web labeling UI
+fastapi
+uvicorn
+
+# Benchmarking, plotting, and gallery utilities
+matplotlib==3.11.2
 Pillow==13.0.0
