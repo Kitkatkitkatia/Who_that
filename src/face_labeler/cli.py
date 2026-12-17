@@ -73,6 +73,7 @@ def main(argv: list[str] | None = None) -> None:
     export.add_argument("--workspace", required=True)
     export.add_argument("--output_npz", required=True)
     export.add_argument("--output_labels", default=None)
+    export.add_argument("--input_folder", default=None, help="Photo root used to build full_path (defaults to the folder recorded during extract)")
     export.add_argument("--include_auto", action="store_true")
 
     args = parser.parse_args(argv)

@@ -45,6 +45,11 @@ def extract_folder(args) -> None:
     workspace = Path(args.workspace).resolve()
     with closing(open_db(workspace)) as conn:
         check_or_record_model(conn, args.backend, args.model_name)
+        conn.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('input_folder', ?)",
+            (str(input_dir),),
+        )
+        conn.commit()
 
         image_paths = sorted(
             p for p in input_dir.rglob("*")

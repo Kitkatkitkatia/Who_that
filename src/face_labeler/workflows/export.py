@@ -59,6 +59,12 @@ def export_workspace(args) -> None:
             }
         )
 
+    raw_root = getattr(args, "input_folder", None) or meta.get("input_folder")
+    input_root = Path(raw_root).resolve() if raw_root else None
+
+    def resolve_full_path(rel_path: str) -> str | None:
+        return str((input_root / rel_path).resolve()) if input_root is not None else None
+
     out_path = Path(args.output_labels)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
@@ -66,11 +72,16 @@ def export_workspace(args) -> None:
     if out_path.suffix.lower() == ".csv":
         with tmp_path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
-            writer.writerow(["image", "faces_detected", "people"])
+            writer.writerow(["image", "full_path", "faces_detected", "people"])
             for img_row in image_rows:
                 names = sorted({item["name"] for item in by_image.get(int(img_row["id"]), [])})
                 writer.writerow(
-                    [img_row["rel_path"], int(img_row["faces_detected"]), ";".join(names)]
+                    [
+                        img_row["rel_path"],
+                        resolve_full_path(img_row["rel_path"]) or "",
+                        int(img_row["faces_detected"]),
+                        ";".join(names),
+                    ]
                 )
     else:
         payload = {
@@ -82,10 +93,12 @@ def export_workspace(args) -> None:
             "export": {
                 "include_auto": bool(args.include_auto),
                 "coord_space": "oriented_pixels_xyxy",
+                "input_folder": str(input_root) if input_root is not None else None,
             },
             "images": [
                 {
                     "image": img_row["rel_path"],
+                    "full_path": resolve_full_path(img_row["rel_path"]),
                     "width": int(img_row["width"]),
                     "height": int(img_row["height"]),
                     "faces_detected": int(img_row["faces_detected"]),
