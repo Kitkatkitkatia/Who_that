@@ -108,6 +108,34 @@ face-labeler export --workspace ./work/demo --output_npz ./output/refs.npz --out
 
 ![Images tab](docs/ui_images.png)
 
+**Exported output format (`face-labeler export`):**
+* **JSON (`--output_labels labels.json`):** Self-describing per-image metadata with model provenance, pixel dimensions, total detected face count (including unlabeled/ignored faces), and verified (plus `auto` with `--include_auto`) bounding boxes in `[x1, y1, x2, y2]` pixel coordinates (`hidden` strangers are excluded):
+  ```json
+  {
+    "schema_version": 1,
+    "model": { "backend": "insightface", "model_id": "buffalo_l" },
+    "export": {
+      "include_auto": false,
+      "coord_space": "oriented_pixels_xyxy",
+      "input_folder": "/path/to/demo_photos"
+    },
+    "images": [
+      {
+        "image": "nested_folder/demo_05.jpg",
+        "full_path": "/path/to/demo_photos/nested_folder/demo_05.jpg",
+        "width": 2048,
+        "height": 1365,
+        "faces_detected": 18,
+        "faces": [
+          { "person_id": 1, "name": "Barack Obama", "status": "verified", "bbox": [1619.0, 613.5, 1712.0, 735.6] }
+        ]
+      }
+    ]
+  }
+  ```
+* **CSV (`--output_labels labels.csv`):** Flat table with columns `image,full_path,faces_detected,people` (semicolon-separated names).
+* **Exemplar embeddings (`--output_npz refs.npz`):** NumPy archive mapping each non-hidden person name to an `(N, 512)` `float32` array of L2-normalized verified embeddings.
+
 ---
 
 ## Reproducing the Face-Labeling Benchmarks & Figures
