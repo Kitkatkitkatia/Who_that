@@ -3,7 +3,14 @@
 <head>
   <meta charset="utf-8">
   <title>Face Labeler</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    (() => {
+      const saved = localStorage.getItem('face-labeler-theme');
+      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = saved || (prefersLight ? 'light' : 'dark');
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
   <header>
@@ -12,7 +19,9 @@
     <button id="tabBulk" type="button">Bulk Stragglers</button>
     <button id="btnUndo" type="button">Undo (Z)</button>
     <button id="tabImages" type="button">Images</button>
+    <button id="tabHelp" type="button">Help</button>
     <span id="statusMsg" class="muted"></span>
+    <button id="btnTheme" type="button">Light mode</button>
   </header>
   <datalist id="peopleList"></datalist>
   <main id="app"></main>
@@ -22,6 +31,6 @@
       <svg id="fullSvg"></svg>
     </div>
   </dialog>
-  <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/app.js?v=7"></script>
 </body>
 </html>

@@ -1,0 +1,162 @@
+<div class="help-page">
+  <section class="help-card">
+    <h2>User Manual</h2>
+    <p>
+      Welcome to <strong>Face Labeler</strong>. This tool helps you identify people across a large photo collection
+      without having to tag every photograph one by one. It groups similar-looking faces together so you can name
+      whole groups in a few clicks, then helps you catch any remaining missed appearances.
+    </p>
+    <ol class="help-steps">
+      <li><strong>Start in Clusters:</strong> Review the largest groups first and give each group a name.</li>
+      <li><strong>Use Triage:</strong> Quickly work through uncertain faces one at a time using suggested matches.</li>
+      <li><strong>Use Bulk Stragglers:</strong> Pick a person you already named to catch any missed photos (side profiles, distant shots, tricky lighting).</li>
+      <li><strong>Check Images:</strong> Browse each person's photos to make sure everything looks right, and unlabel any mistakes.</li>
+    </ol>
+  </section>
+
+  <section class="help-card">
+    <h3>Using Each Tab</h3>
+    <div class="help-grid">
+      <div class="help-sub">
+        <h4>Clusters</h4>
+        <p>
+          Shows groups of faces that likely belong to the same person, starting with the largest groups so you can
+          label the most photos with the least effort.
+        </p>
+        <ul>
+          <li><strong>Check the strip from left to right:</strong> The most typical photos of the person appear on the left, and the least similar ones appear on the right. If the faces on the right still match the faces on the left, the whole group is safe to confirm.</li>
+          <li><strong>Verify cluster:</strong> Type a new or existing name and click <em>Verify cluster</em> to label every face in the group at once.</li>
+          <li><strong>Open full image:</strong> Click any face crop (or <em>Open full image</em>) to see the person in context.</li>
+          <li><strong>Show singletons:</strong> Reveal faces that did not group with anyone else.</li>
+        </ul>
+      </div>
+
+      <div class="help-sub">
+        <h4>Triage</h4>
+        <p>
+          Walks you through uncertain faces one by one, showing up to 5 suggested people that the face might belong to.
+        </p>
+        <ul>
+          <li><strong>Pick a match:</strong> Click a suggested person, or press <kbd>1</kbd>&ndash;<kbd>5</kbd> (or <kbd>Enter</kbd> for the top suggestion).</li>
+          <li><strong>New person (<kbd>N</kbd>):</strong> Create a new name if the person isn't listed yet.</li>
+          <li><strong>Skip for now (<kbd>S</kbd>):</strong> Set a face aside for later during this session. Click <em>Reset deferred</em> to bring skipped faces back.</li>
+          <li><strong>Ignore (<kbd>X</kbd>) / Hide stranger:</strong> Dismiss non-faces or recurring background people you don't want to track.</li>
+        </ul>
+      </div>
+
+      <div class="help-sub">
+        <h4>Bulk Stragglers</h4>
+        <p>
+          Helps you find missed photos of someone you have already labeled&mdash;especially harder angles, older photos,
+          or partially obscured faces.
+        </p>
+        <ul>
+          <li>Choose a person from the dropdown to see the closest remaining unlabeled faces.</li>
+          <li>Click faces to select them, or hold <kbd>Shift</kbd> and click to select a whole range at once.</li>
+          <li>Click <em>Assign selected</em> to add them to that person, or <em>Ignore selected</em> to dismiss false detections.</li>
+        </ul>
+      </div>
+
+      <div class="help-sub">
+        <h4>Images</h4>
+        <p>
+          Lets you review the finished photos for each person, with boxes drawn around where they appear in every shot.
+        </p>
+        <ul>
+          <li>Click a person's button at the top to view all of their photos.</li>
+          <li>Click any photo to view it full-size.</li>
+          <li>Check <strong>Include auto</strong> to also view automatically assigned matches alongside your manually confirmed labels.</li>
+          <li>Click <strong>Unlabel</strong> on a photo card if that photo was labeled by mistake.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="help-card">
+    <h3>Tips &amp; Common Questions</h3>
+    <div class="help-grid">
+      <div class="help-sub">
+        <h4>Ignore vs. Hide stranger</h4>
+        <p>
+          Use <strong>Ignore</strong> for things that aren't usable faces (statues, posters, blurry background shapes).
+        </p>
+        <p>
+          Use <strong>Hide stranger</strong> for a real person who shows up repeatedly in the background that you don't
+          want in your final records. Hiding them keeps them out of exports while preventing their face from popping up
+          again in future suggestions.
+        </p>
+      </div>
+
+      <div class="help-sub">
+        <h4>Fixing mistakes &amp; Undo</h4>
+        <p>
+          Every action you take can be reversed. Click <strong>Undo (Z)</strong> in the top bar (or press <kbd>Z</kbd>)
+          to undo your last change, even if you switched tabs.
+        </p>
+        <p>
+          To fix an older mistake on a specific photograph, open the <strong>Images</strong> tab, pick the person, and
+          click <strong>Unlabel</strong> on that photo.
+        </p>
+      </div>
+
+      <div class="help-sub">
+        <h4>What if a cluster mixes two people?</h4>
+        <p>
+          If the rightmost faces in a cluster look like a different person, avoid verifying the whole cluster at once.
+          Leave it alone and label those people individually through <strong>Triage</strong> or <strong>Bulk Stragglers</strong>&mdash;or
+          verify the majority person and immediately <strong>Unlabel</strong> the odd photo out in the <strong>Images</strong> tab.
+        </p>
+      </div>
+
+      <div class="help-sub">
+        <h4>Duplicate-person warning</h4>
+        <p>
+          If you try to assign the same person twice in a single photograph, the app will warn you before proceeding.
+          Double-check the full photo&mdash;you can cancel to avoid a mistake, or confirm if it's genuinely the same
+          person (for example, in a reflection or a photo within a photo).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="help-card">
+    <h3>Keyboard Shortcuts</h3>
+    <table class="help-table">
+      <thead>
+        <tr>
+          <th>Shortcut</th>
+          <th>Where</th>
+          <th>What it does</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><kbd>Space</kbd></td><td>Anywhere</td><td>Open or close the full photograph for the face under your mouse</td></tr>
+        <tr><td><kbd>Z</kbd></td><td>Anywhere</td><td>Undo your last action (label, ignore, hide stranger, or unlabel)</td></tr>
+        <tr><td><kbd>1</kbd>&ndash;<kbd>5</kbd></td><td>Triage</td><td>Assign the face to suggested person 1&ndash;5</td></tr>
+        <tr><td><kbd>Enter</kbd></td><td>Triage</td><td>Assign the face to the #1 suggested person</td></tr>
+        <tr><td><kbd>N</kbd></td><td>Triage</td><td>Enter a new person's name</td></tr>
+        <tr><td><kbd>S</kbd></td><td>Triage</td><td>Skip this face for now</td></tr>
+        <tr><td><kbd>X</kbd></td><td>Triage</td><td>Ignore this face</td></tr>
+        <tr><td><kbd>Shift</kbd> + Click</td><td>Bulk Stragglers</td><td>Select all faces between your last click and this one</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="help-card">
+    <h3>Command-Line Reference</h3>
+    <pre class="help-code"><code># 1. Detect faces and extract embeddings from a photo folder
+face-labeler extract --input_folder ./photos --workspace ./work
+
+# 2. Group matching faces into clusters
+face-labeler cluster --workspace ./work
+
+# 3. Launch this labeling interface
+face-labeler serve --input_folder ./photos --workspace ./work
+
+# 4. (Optional) Automatically label remaining clear matches from your verified people
+face-labeler propagate --workspace ./work --high_thresh 0.50
+
+# 5. Export verified face embeddings (.npz) and per-photo labels (.json or .csv)
+face-labeler export --workspace ./work --output_npz ./work/exemplars.npz --output_labels ./work/labels.json</code></pre>
+  </section>
+</div>

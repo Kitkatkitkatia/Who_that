@@ -61,7 +61,7 @@ def resolve_input_image(input_root: Path, rel_path: str) -> Path | None:
 class AssignBody(BaseModel):
     face_ids: list[int]
     name: str | None = None
-    status: Literal["verified", "ignored"] = "verified"
+    status: Literal["verified", "ignored", "unlabeled"] = "verified"
     hidden: bool = False
     force: bool = False
     must_be_new: bool = False
@@ -326,6 +326,7 @@ def build_app(
                 "rel_path": r["rel_path"],
                 "width": int(r["width"]),
                 "height": int(r["height"]),
+                "face_ids": [int(fid) for fid in json.loads(r["face_ids_json"])],
                 "bboxes": [
                     json.loads(b) if isinstance(b, str) else b
                     for b in json.loads(r["bboxes_json"])

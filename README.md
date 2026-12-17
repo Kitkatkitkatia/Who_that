@@ -23,6 +23,7 @@ An end-to-end, human-in-the-loop machine learning pipeline for generating struct
 | `src/scripts/benchmark_clustering.py` | Automated LFW, CPLFW, CALFW, degradation, B&W invariance, and backend benchmarks |
 | `src/scripts/*buildings*.py`, `fuzzy_kmeans.py` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, evaluation) |
 | `src/notebooks/` | Exploratory analysis and visualization notebooks |
+| `demo_photos/` | 22 Public Domain press photos (crowds, group meetings, portraits) for quick reviewer testing |
 | `benchmarks/` | Logged JSON benchmark sweeps and generated report figures (`.png` / `.pdf`) |
 
 ---
@@ -61,7 +62,8 @@ pip install --no-deps -e .
 Due to archival privacy and copyright constraints, raw image datasets are excluded from this repository:
 
 1. **EPFL Archival Photographs (Alain Herzog collection):** Provided offline by the EPFL archive team. Point `--input_folder` to any local photo directory to run `face-labeler`.
-2. **Public Face Benchmarks (Automatic Download):** `src/scripts/benchmark_clustering.py` automatically downloads and caches all evaluation datasets into `work/benchmarks/`:
+2. **Included Demo Set (`demo_photos/`):** 22 varied high-resolution (`~2048 px`) Public Domain press photographs (`7.7 MB`, featuring crowds, cabinet/Oval Office group meetings, candid scenes, and portraits; attributions in [`demo_photos/SOURCES.md`](demo_photos/SOURCES.md)) so reviewers can test the full extraction, clustering, propagation, and web UI pipeline immediately.
+3. **Public Face Benchmarks (Automatic Download):** `src/scripts/benchmark_clustering.py` automatically downloads and caches all evaluation datasets into `work/benchmarks/`:
    * **LFW** (`13,233` images, `5,749` identities) — scikit-learn Figshare mirror.
    * **CPLFW** (`11,648` cross-pose images) — Hugging Face (`marcelohaps/cplfw`).
    * **CALFW** (`12,174` raw cross-age images) — Hugging Face (`marcelohaps/calfw`).
@@ -75,19 +77,20 @@ All default hyperparameters match the report (`det_thresh=0.4`, `min_store_size=
 
 ```bash
 # 1. Detect faces, save 160x160 preview crops, and store embeddings in SQLite
-face-labeler extract --input_folder ./photos --workspace ./work --backend insightface
+#    (uses the included 22-photo demo_photos/ set; replace with your own photo folder)
+face-labeler extract --input_folder ./demo_photos --workspace ./work/demo --backend insightface
 
 # 2. Run two-stage constrained clustering (UPGMA + Signed Leiden CPM)
-face-labeler cluster --workspace ./work
+face-labeler cluster --workspace ./work/demo
 
 # 3. Launch the local labeling UI at http://127.0.0.1:8000
-face-labeler serve --input_folder ./photos --workspace ./work
+face-labeler serve --input_folder ./demo_photos --workspace ./work/demo
 
 # 4. Auto-assign high-confidence matches from verified exemplars
-face-labeler propagate --workspace ./work
+face-labeler propagate --workspace ./work/demo
 
 # 5. Export verified exemplars (.npz) and per-image metadata (.json or .csv)
-face-labeler export --workspace ./work --output_npz ./output/refs.npz --output_labels ./output/labels.json
+face-labeler export --workspace ./work/demo --output_npz ./output/refs.npz --output_labels ./output/labels.json
 ```
 
 * Use `--backend auraface` with a separate `--workspace` for the open-source fallback (workspaces enforce model consistency).

@@ -15,7 +15,7 @@ class InsightFaceExtractor:
     ):
         from insightface.app import FaceAnalysis
 
-        self.app = FaceAnalysis(name=model_name)
+        self.app = FaceAnalysis(name=model_name, allowed_modules=["detection", "recognition"])
         self.app.prepare(ctx_id=ctx_id, det_thresh=det_thresh, det_size=det_size)
 
     def get_primary_embedding(self, img_bgr: np.ndarray) -> np.ndarray | None:

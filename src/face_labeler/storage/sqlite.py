@@ -245,7 +245,7 @@ def assign_faces(
         raise LookupError("Faces not found")
 
     person_id = None
-    if status != "ignored":
+    if status not in ("ignored", "unlabeled"):
         clean_name = (name or "").strip()
         if not clean_name:
             raise ValueError("Person name required")
@@ -369,6 +369,7 @@ def fetch_labeled_images(
             i.rel_path,
             i.width,
             i.height,
+            json_group_array(f.id) AS face_ids_json,
             json_group_array(f.bbox_json) AS bboxes_json
         {where}
         GROUP BY i.id, i.rel_path, i.width, i.height

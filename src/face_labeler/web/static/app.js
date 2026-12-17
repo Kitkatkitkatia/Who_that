@@ -15,6 +15,7 @@ const state = {
   imagesOffset: 0,
   imagesLimit: 30,
   viewerLoadId: 0,
+  helpHtml: null,
 };
 
 const DOM_PROPS = new Set([
@@ -60,7 +61,12 @@ async function api(url, opts) {
   } catch {
     data = null;
   }
-  if (!res.ok) throw new Error(data?.detail || text || `HTTP ${res.status}`);
+  if (!res.ok) {
+    const detail = Array.isArray(data?.detail)
+      ? data.detail.map(d => d.msg || JSON.stringify(d)).join('; ')
+      : data?.detail;
+    throw new Error(detail || text || `HTTP ${res.status}`);
+  }
   return data;
 }
 
@@ -120,10 +126,12 @@ async function setMode(mode, { refresh = true } = {}) {
     triage: 'tabTriage',
     bulk: 'tabBulk',
     images: 'tabImages',
+    help: 'tabHelp',
   };
   for (const [name, id] of Object.entries(tabs)) {
     document.getElementById(id).classList.toggle('active', name === mode);
   }
+  if (mode === 'help') return renderHelp();
   if (refresh) await refreshPeople();
   if (mode === 'clusters') return renderClusters();
   if (mode === 'triage') return renderTriage();
@@ -133,7 +141,7 @@ async function setMode(mode, { refresh = true } = {}) {
 
 async function assign(faceIds, name, { status = 'verified', hidden = false, force = false, mustBeNew = false } = {}) {
   const cleanName = typeof name === 'string' ? name.trim() : name;
-  if (status !== 'ignored' && !cleanName) {
+  if (status !== 'ignored' && status !== 'unlabeled' && !cleanName) {
     setMsg('Enter a person name');
     return;
   }
@@ -526,7 +534,29 @@ async function renderImages() {
           }),
           bboxOverlay(item.width, item.height, item.bboxes)
         ),
-        el('div', { className: 'muted', title: item.rel_path }, item.rel_path)
+        el(
+          'div',
+          { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;' },
+          el(
+            'div',
+            {
+              className: 'muted',
+              title: item.rel_path,
+              style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;',
+            },
+            item.rel_path
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              style: 'flex-shrink:0;padding:3px 8px;font-size:12px;',
+              title: `Remove ${data.person} label from this photo`,
+              onClick: () => assign(item.face_ids, null, { status: 'unlabeled' }),
+            },
+            'Unlabel'
+          )
+        )
       );
     })
   );
@@ -649,12 +679,36 @@ async function renderBulk(selectedPerson = null) {
   );
 }
 
+async function renderHelp() {
+  state.focusedFace = null;
+  if (!state.helpHtml) {
+    const res = await fetch('/static/help.html?v=3');
+    if (!res.ok) throw new Error(`Failed to load help (${res.status})`);
+    state.helpHtml = await res.text();
+  }
+  appEl.innerHTML = state.helpHtml;
+}
+
 viewerEl.addEventListener('click', () => viewerEl.close());
 document.getElementById('tabClusters').addEventListener('click', () => setMode('clusters'));
 document.getElementById('tabTriage').addEventListener('click', () => setMode('triage'));
 document.getElementById('tabBulk').addEventListener('click', () => setMode('bulk'));
 document.getElementById('btnUndo').addEventListener('click', undo);
 document.getElementById('tabImages').addEventListener('click', () => setMode('images'));
+document.getElementById('tabHelp').addEventListener('click', () => setMode('help'));
+
+const themeBtn = document.getElementById('btnTheme');
+function syncThemeButton() {
+  const isLight = document.documentElement.dataset.theme === 'light';
+  themeBtn.textContent = isLight ? 'Dark mode' : 'Light mode';
+}
+themeBtn.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('face-labeler-theme', next);
+  syncThemeButton();
+});
+syncThemeButton();
 
 document.addEventListener('keydown', ev => {
   const tag = document.activeElement?.tagName;
@@ -685,5 +739,5 @@ document.addEventListener('keydown', ev => {
 });
 
 refreshPeople()
-  .then(() => setMode(state.people.some(p => p.has_exemplars) ? 'bulk' : 'clusters', { refresh: false }))
+  .then(() => setMode('clusters', { refresh: false }))
   .catch(err => setMsg(err.message));
