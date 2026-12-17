@@ -1,18 +1,3 @@
-"""Split <data>/<building>/<images> into train/ and test/ for MULTI-LABEL data.
-
-Usage:  python split_buildings.py --data EPFL_buildings --out data_split
-
-* A photo copied into several building folders is ONE image with several labels
-  (identical files are merged by content hash).
-* Near-identical photos (in any folder) form a group that is never split between
-  train and test.
-* Folders whose name starts with "_" (e.g. _negative) hold photos with NO known
-  building: they get an empty label set and teach the model to say "unknown".
-* Output: <out>/train and <out>/test, each a flat folder of images with a
-  manifest.csv (columns: path, buildings, source, augmented). Several buildings
-  are joined by ';'.
-Originals are copied, never moved. Run it ONCE and keep the result.
-"""
 import argparse
 import csv
 import hashlib
@@ -24,7 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
-NONE = "(none)"  # pseudo building used to balance photos without any known building
+NONE = "(none)" 
 
 
 def md5(path):
@@ -32,7 +17,7 @@ def md5(path):
 
 
 def dhash(path, size=8):
-    """Small perceptual hash, used to detect near-identical photos."""
+    """hash to detect close images"""
     with Image.open(path) as im:
         im = ImageOps.exif_transpose(im).convert("L").resize((size + 1, size))
         px = im.tobytes()
@@ -45,7 +30,7 @@ def dhash(path, size=8):
 
 
 def group_near_duplicates(hashes, max_distance):
-    """Union-find: images whose hashes are close end up in the same group."""
+    """group images with close hash."""
     parent = list(range(len(hashes)))
 
     def find(i):
@@ -76,13 +61,11 @@ def main():
     args = ap.parse_args()
 
     if args.out.exists():
-        raise SystemExit(f"{args.out} already exists. Delete it only if you really "
-                         "want a new test set.")
+        raise SystemExit(f"{args.out} already exists.")
     folders = sorted(d for d in args.data.iterdir() if d.is_dir())
     if not folders:
         raise SystemExit(f"No building folders found in {args.data}")
 
-    # 1. One item per distinct file content; its labels = every folder it appears in
     by_hash = {}
     for folder in folders:
         for f in sorted(folder.iterdir()):
@@ -102,7 +85,7 @@ def main():
     print(f"{len(items)} distinct images, "
           f"{sum(len(i['labels']) > 1 for i in items)} with several buildings")
 
-    # 2. Near-duplicate groups (global, across all folders)
+    # find similar images
     groups = group_near_duplicates([dhash(i["path"]) for i in items], args.dup_distance)
     rng = random.Random(args.seed)
     rng.shuffle(groups)
@@ -112,8 +95,7 @@ def main():
     count = Counter(b for it in items for b in labels_of(it))
     wanted = {b: max(1, int(c * args.test_ratio + 0.5)) for b, c in count.items()}
 
-    # 3. Choose test groups, rarest building first. A group may only go to test if
-    #    every building it contains keeps at least one other group for training.
+   # split data
     train_left = Counter(b for keys in group_keys for b in keys)
     test_count, test_groups = Counter(), set()
     for b in sorted(count, key=lambda b: (count[b], b)):
@@ -131,7 +113,7 @@ def main():
                 for x in labels_of(items[i]):
                     test_count[x] += 1
 
-    # 4. Copy files (flat folders) and write one manifest per split
+    # 4. copy files and write manifest
     rows = {"train": [], "test": []}
     for gi, g in enumerate(groups):
         split = "test" if gi in test_groups else "train"
@@ -151,7 +133,6 @@ def main():
             writer.writeheader()
             writer.writerows(r)
 
-    # 5. Report
     per = {s: Counter(b for r in rows[s] for b in (r["buildings"].split(";") if r["buildings"] else [NONE]))
            for s in rows}
     for b in sorted(count):
@@ -161,7 +142,6 @@ def main():
         if per["train"][b] < 2:
             print(f"  NOTE: fewer than 2 training images for {b}")
     print(f"\nTotal: {len(rows['train'])} train, {len(rows['test'])} test -> {args.out}")
-
 
 if __name__ == "__main__":
     main()

@@ -1,22 +1,3 @@
-
-"""Evaluate a multi-label building model on test embeddings (either model type).
-
-Usage:
-  python evaluate_building_c.py --model building_head.pt --embeddings emb_test.npz
-  python evaluate_building_c.py --model fkm_model.npz    --embeddings emb_test.npz
-  python evaluate_building_c.py --model fkm_model.npz    --embeddings emb_test.npz --threshold 0.5
-
---type head|fkm|auto chooses the model: "head" = train_multilabel_head_c.py (.pt),
-"fkm" = train_fuzzy_kmeans_c.py (.npz). With auto (default) it follows the extension.
-Both go through exactly the same metrics, so the numbers can be compared directly.
-
-The labels come from the manifest of the test folder (several buildings per image
-are supported). By default the thresholds tuned on validation data are used;
---threshold overrides all of them. Scores: head = sigmoid probability, fkm = relative
-membership u_k / max u (1 = best cluster); thresholds are not comparable across types.
-Keep train_multilabel_head_c.py and train_fuzzy_kmeans_c.py in the same folder
-(torch is only needed for the head).
-"""
 import argparse
 import csv
 from pathlib import Path
@@ -24,12 +5,13 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import average_precision_score
 
-from train_fuzzy_k_means_c import load_model, multi_hot, predict as fkm_predict
+import torch
+
+from Who_that.src.scripts.train_multilabel_head import Head, load_features, pick_device, predict_probs
+from Who_that.src.scripts.train_fuzzy_k_means import load_model, multi_hot, predict as fkm_predict
 
 
 def load_head_scores(path, embeddings):
-    import torch
-    from train_multilabel_head_c import Head, load_features, pick_device, predict_probs
     ckpt = torch.load(path, map_location="cpu")
     data, cls, patches = load_features(embeddings)
     names = list(ckpt["classes"])
@@ -61,7 +43,6 @@ def main():
     if kind == "auto":
         kind = "fkm" if Path(args.model).suffix == ".npz" else "head"
 
-    # Cheap checks first (no model loading needed)
     data = np.load(args.embeddings)
     if data["augmented"].any():
         raise SystemExit("These embeddings contain augmented images: not a test set.")

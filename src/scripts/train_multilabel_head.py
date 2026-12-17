@@ -1,12 +1,3 @@
-"""Train a multi-label building classifier on cached DINOv3 features.
-
-Usage:  python train_multilabel_head_c.py --embeddings emb_train.npz --out building_head.pt
-
-Replaces fuzzy_kmeans.py. One sigmoid per building (an image may contain several),
-a CLS branch plus a per-patch branch pooled with top-k (multiple-instance learning).
-Validation = a held-out part of the ORIGINAL images: an original and its augmented
-copies always stay on the same side. Per-building thresholds are tuned on it.
-"""
 import argparse
 from collections import Counter
 from pathlib import Path
@@ -17,7 +8,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from sklearn.metrics import average_precision_score
 
-
+########################## Multi-label HEAD#####################
 class Head(nn.Module):
     def __init__(self, dim, n_classes, topk_frac=0.05, dropout=0.2):
         super().__init__()
@@ -26,21 +17,19 @@ class Head(nn.Module):
         self.patch = nn.Linear(dim, n_classes)
         self.topk_frac = topk_frac
 
-    def patch_logits(self, patches):                       # (B, N, C): use for heatmaps
+    def patch_logits(self, patches):
         return self.patch(self.drop(patches))
 
     def forward(self, cls, patches, mask=None):
         p = self.patch_logits(patches)
-        if mask is not None:                               # patch dropout (training only)
+        if mask is not None:
             p = p.masked_fill(~mask.unsqueeze(-1), -1e4)
         k = max(1, int(p.shape[1] * self.topk_frac))
         return self.cls(self.drop(cls)) + p.topk(k, dim=1).values.mean(1)
 
-
 def pick_device():
     return ("cuda" if torch.cuda.is_available()
             else "mps" if torch.backends.mps.is_available() else "cpu")
-
 
 def multi_hot(strings, names=None):
     """'A;B' strings -> (building names, (N, K) 0/1 matrix). '' = no known building."""
@@ -53,7 +42,6 @@ def multi_hot(strings, names=None):
         for b in l:
             Y[i, index[b]] = 1
     return names, Y
-
 
 def load_features(npz_path):
     npz_path = Path(npz_path)
@@ -76,7 +64,6 @@ def predict_probs(head, cls, patches, rows, dev, bs=64):
         c, p = fetch(cls, patches, rows[i:i + bs], dev)
         out.append(torch.sigmoid(head(c, p)).cpu())
     return torch.cat(out).numpy()
-
 
 def mean_ap(probs, Y):
     ks = [k for k in range(Y.shape[1]) if Y[:, k].sum() > 0]
@@ -112,6 +99,7 @@ def train(cls, patches, Y, rows, args, dev, val=None):
             print(msg)
     return head
 
+############################ validation ######################
 
 def pick_validation(sources, augmented, Y, ratio, seed):
     """Hold out ~ratio of the originals, keeping >= 1 original per building in training."""
@@ -132,7 +120,6 @@ def pick_validation(sources, augmented, Y, ratio, seed):
     train_rows = np.flatnonzero(~np.isin(sources, sources[val]))
     return train_rows, val
 
-
 def best_threshold(p, y, grid):
     f1s = []
     for t in grid:
@@ -143,6 +130,7 @@ def best_threshold(p, y, grid):
         f1s.append(2 * tp / max(1, 2 * tp + fp + fn))
     return float(grid[int(np.argmax(f1s))]), float(max(f1s))
 
+############################## main ####################
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)

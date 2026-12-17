@@ -1,11 +1,3 @@
-"""Augment the TRAINING images only (rotation, zoom, perspective, colors).
-
-Usage:  python augment_buildings_c.py --train data_split/train --out data_split/train_aug
-Reads <train>/manifest.csv (made by split_buildings.py). Every building is filled
-up to --target images (originals included). An augmented copy inherits ALL the
-labels of its original, so a photo with two buildings stays a two-building photo.
-manifest.csv of the output records which original every image comes from.
-"""
 import argparse
 import csv
 import math
@@ -18,7 +10,7 @@ from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 
 def rotate(im, rng, max_deg=10):
-    """Small rotation, then crop so that no black corners remain."""
+    """Small rotation and crop."""
     angle = rng.uniform(-max_deg, max_deg)
     w, h = im.size
     a = math.radians(abs(angle))
@@ -31,7 +23,7 @@ def rotate(im, rng, max_deg=10):
 
 
 def zoom(im, rng, min_scale):
-    """Random crop (zoom in). Keep min_scale high so that no labelled building is cut out."""
+    """Random crop (zoom in)."""
     w, h = im.size
     s = rng.uniform(min_scale, 1.0)
     cw, ch = int(w * s), int(h * s)
@@ -40,7 +32,7 @@ def zoom(im, rng, min_scale):
 
 
 def perspective(im, rng, strength=0.06):
-    """Simulate another viewpoint by pulling the corners slightly inwards."""
+    """Simulate another viewpoint."""
     w, h = im.size
     j = lambda size: rng.uniform(0, strength) * size
     quad = (j(w), j(h), j(w), h - j(h), w - j(w), h - j(h), w - j(w), j(h))
@@ -48,7 +40,7 @@ def perspective(im, rng, strength=0.06):
 
 
 def colors(im, rng):
-    """Mimic changes in lighting, weather and camera."""
+    """Change in lighting, weather and camera."""
     for enhancer, amount in ((ImageEnhance.Brightness, 0.3),
                              (ImageEnhance.Contrast, 0.25),
                              (ImageEnhance.Color, 0.25)):
@@ -80,11 +72,6 @@ def load(path, max_side):
 
 
 def plan_copies(rows, target, rng):
-    """How many augmented copies each original gets.
-
-    A copy counts for EVERY building it contains. Greedy: always help the building
-    that currently has the fewest images, using its least-copied original.
-    """
     count = Counter(b for r in rows for b in r["labels"])
     holders = defaultdict(list)
     for i, r in enumerate(rows):
