@@ -21,7 +21,7 @@ An end-to-end, human-in-the-loop machine learning pipeline for generating struct
 | `src/face_labeler/storage/sqlite.py` | SQLite workspace store (`labels.db`), undo history, and cannot-link checks |
 | `src/face_labeler/web/` | Local FastAPI web UI for cluster review, triage, bulk stragglers, gallery audit, and built-in user manual |
 | `src/scripts/benchmark_clustering.py` | Automated LFW, CPLFW, CALFW, degradation, B&W invariance, and backend benchmarks |
-| `src/multilabel_short/` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, multi-label head, evaluation) |
+| `src/scripts/*buildings*` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, multi-label head, evaluation) |
 | `src/notebooks/` | Exploratory analysis and visualization notebooks |
 | `demo_photos/` | 22 Public Domain press photos (crowds, group meetings, portraits, plus a `nested_folder/` subfolder) for quick reviewer testing |
 | `benchmarks/` | Logged JSON benchmark sweeps and generated report figures (`.png` / `.pdf`) |
