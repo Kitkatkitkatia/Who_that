@@ -17,3 +17,10 @@ uvicorn
 # Benchmarking, plotting, and gallery utilities
 matplotlib==3.11.2
 Pillow==13.0.0
+
+# Building classification (DINOv3 + multi-label models)
+scikit-learn>=1.4
+torch>=2.2
+torchvision>=0.17
+transformers>=4.40
+huggingface-hub>=0.23

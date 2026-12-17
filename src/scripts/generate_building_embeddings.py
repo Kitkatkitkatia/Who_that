@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from huggingface_hub import login
+from huggingface_hub import get_token, login
 from PIL import Image, ImageOps
 from transformers import AutoImageProcessor, AutoModel
 
@@ -35,8 +35,10 @@ def main():
     if args.size % 16:
         raise SystemExit("--size must be a multiple of 16")
     args.out = args.out.with_suffix(".npz")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
 
-    login() #for hugging face authentication
+    if not get_token():
+        login()  # for hugging face authentication
 
     rows = list_images(args.images)
     if not rows:

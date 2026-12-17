@@ -7,8 +7,8 @@ from sklearn.metrics import average_precision_score
 
 import torch
 
-from Who_that.src.scripts.train_multilabel_head import Head, load_features, pick_device, predict_probs
-from Who_that.src.scripts.train_fuzzy_k_means import load_model, multi_hot, predict as fkm_predict
+from train_multilabel_head import Head, load_features, pick_device, predict_probs
+from train_fuzzy_k_means import load_model, multi_hot, predict as fkm_predict
 
 
 def load_head_scores(path, embeddings):

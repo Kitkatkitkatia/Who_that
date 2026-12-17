@@ -6,7 +6,7 @@
 An end-to-end, human-in-the-loop machine learning pipeline for generating structured per-image metadata (face counts, recognized personalities, and EPFL campus buildings) from the Alain Herzog archival photograph collection.
 
 * **Face Labeling (`src/face_labeler/`):** Detects faces, extracts L2-normalized 512-D embeddings (`InsightFace` or `AuraFace`), clusters recurring individuals via **Constrained UPGMA + Signed Leiden CPM** (enforcing same-photo cannot-link), provides a local **FastAPI** cluster-first labeling UI, propagates verified labels via per-image Hungarian matching, and exports `.json`/`.csv` metadata plus `.npz` exemplars.
-* **Building Classification (`src/multilabel_short/`):** Extracts **DINOv3** visual features and performs multi-label campus building recognition using grouped data augmentation, Fuzzy k-Means, and a supervised multi-label head.
+* **Building Classification (`src/scripts/*buildings*.py`, `train_*.py`):** Extracts **DINOv3** visual features and performs multi-label campus building recognition using grouped data augmentation, Fuzzy k-Means, and a supervised multi-label head.
 
 ---
 
@@ -21,9 +21,11 @@ An end-to-end, human-in-the-loop machine learning pipeline for generating struct
 | `src/face_labeler/storage/sqlite.py` | SQLite workspace store (`labels.db`), undo history, and cannot-link checks |
 | `src/face_labeler/web/` | Local FastAPI web UI for cluster review, triage, bulk stragglers, gallery audit, and built-in user manual |
 | `src/scripts/benchmark_clustering.py` | Automated LFW, CPLFW, CALFW, degradation, B&W invariance, and backend benchmarks |
-| `src/scripts/*buildings*` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, multi-label head, evaluation) |
-| `src/notebooks/` | Exploratory analysis and visualization notebooks |
-| `demo_photos/` | 22 Public Domain press photos (crowds, group meetings, portraits, plus a `nested_folder/` subfolder) for quick reviewer testing |
+| `src/scripts/*buildings*.py`, `train_*.py` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, multi-label head, evaluation) |
+| `src/notebooks/` | Interactive inference (`predict_buildings.ipynb`) and exploratory notebooks |
+| `demo_photos/` | 22 Public Domain press photos (crowds, group meetings, portraits, plus a `nested_folder/` subfolder) for quick face-labeling tests |
+| `demo_buildings/` | 8 openly licensed Wikimedia Commons EPFL building photos (`manifest.csv` + `SOURCES.md`) for testing building inference |
+| `out/` | Trained multi-label building checkpoints (`building_head.pt`) and logged evaluation CSVs |
 | `benchmarks/` | Logged JSON benchmark sweeps and generated report figures (`.png` / `.pdf`) |
 
 ---
@@ -53,7 +55,7 @@ pip install --no-deps -e .
 **Pretrained model weights:**
 * **InsightFace (`buffalo_l`):** Downloaded automatically on first run to `~/.insightface/models/buffalo_l` (non-commercial research license).
 * **AuraFace (`YuNet` + `AuraFace-v1`):** Downloaded automatically on first run to `~/.cache/face-embeddings/` (Apache-2.0/MIT license).
-* **DINOv3 (buildings):** Gated weights on Hugging Face; accept the model license and run `hf auth login` before running `src/multilabel_short/generate_building_embeddings_c.py`.
+* **DINOv3 (buildings):** Gated weights on Hugging Face; accept the model license and run `hf auth login` before running `src/scripts/generate_building_embeddings.py` or `src/notebooks/predict_buildings.ipynb`.
 
 ---
 
@@ -62,7 +64,9 @@ pip install --no-deps -e .
 Due to archival privacy and copyright constraints, raw image datasets are excluded from this repository:
 
 1. **EPFL Archival Photographs (Alain Herzog collection):** Provided offline by the EPFL archive team. Point `--input_folder` to any local photo directory to run `face-labeler`.
-2. **Included Demo Set (`demo_photos/`):** 22 varied high-resolution (`~2048 px`) Public Domain press photographs (`7.7 MB`, featuring crowds, cabinet/Oval Office group meetings, candid scenes, portraits, and a `nested_folder/` subdirectory demonstrating recursive indexing; attributions in [`demo_photos/SOURCES.md`](demo_photos/SOURCES.md)) so reviewers can test the full extraction, clustering, propagation, and web UI pipeline immediately.
+2. **Included Demo Sets (`demo_photos/`, `demo_buildings/`):**
+   * `demo_photos/`: 22 varied high-resolution (`~2048 px`) Public Domain press photographs (`7.7 MB`, featuring crowds, cabinet/Oval Office group meetings, candid scenes, portraits, and a `nested_folder/` subdirectory demonstrating recursive indexing; attributions in [`demo_photos/SOURCES.md`](demo_photos/SOURCES.md)) for testing the full `face-labeler` pipeline immediately.
+   * `demo_buildings/`: 8 openly licensed Wikimedia Commons photographs of EPFL campus buildings (`2.3 MB`, with `manifest.csv` and attributions in [`demo_buildings/SOURCES.md`](demo_buildings/SOURCES.md)) for testing the trained building classifier (`out/multi_model/building_head.pt`) without requiring the private campus dataset.
 3. **Public Face Benchmarks (Automatic Download):** `src/scripts/benchmark_clustering.py` automatically downloads and caches all evaluation datasets into `work/benchmarks/`:
    * **LFW** (`13,233` images, `5,749` identities) — scikit-learn Figshare mirror.
    * **CPLFW** (`11,648` cross-pose images) — Hugging Face (`marcelohaps/cplfw`).
@@ -176,24 +180,35 @@ python src/scripts/benchmark_clustering.py \
 
 ## Usage: Building Classification Pipeline
 
+**Quick reviewer test (no private dataset required):**
+Using the included trained checkpoint (`out/multi_model/building_head.pt`) and the 8 openly licensed EPFL photos in `demo_buildings/` (requires `hf auth login` for DINOv3):
+* Open and run [`src/notebooks/predict_buildings.ipynb`](src/notebooks/predict_buildings.ipynb) (configured by default to `demo_buildings/`) to inspect predicted probabilities and patch-level heatmaps, **or**
+* Run CLI embedding extraction and evaluation on the demo set:
+  ```bash
+  python src/scripts/generate_building_embeddings.py --images ./demo_buildings --out ./work/demo_buildings.npz
+  python src/scripts/evaluate_building.py --model ./out/multi_model/building_head.pt --embeddings ./work/demo_buildings.npz
+  ```
+
+**Full training & evaluation pipeline (on a local `<data>/<building>/*.jpg` dataset):**
+
 ```bash
 # 1. Stratified train/test split (with perceptual duplicate checking)
-python src/multilabel_short/split_buildings_c.py --data ./building_dataset --out ./data_split
+python src/scripts/split_buildings.py --data ./building_dataset --out ./data_split
 
 # 2. Augment training split only (preserves source-original grouping to avoid leakage)
-python src/multilabel_short/augment_buildings_c.py --train ./data_split/train --out ./data_split/train_aug
+python src/scripts/augment_buildings.py --train ./data_split/train --out ./data_split/train_aug
 
 # 3. Extract DINOv3 CLS + patch embeddings
-python src/multilabel_short/generate_building_embeddings_c.py --images ./data_split/train_aug --out ./emb_train.npz
-python src/multilabel_short/generate_building_embeddings_c.py --images ./data_split/test      --out ./emb_test.npz
+python src/scripts/generate_building_embeddings.py --images ./data_split/train_aug --out ./emb_train.npz
+python src/scripts/generate_building_embeddings.py --images ./data_split/test      --out ./emb_test.npz
 
 # 4a. Train & evaluate Fuzzy k-Means (grouped CV)
-python src/multilabel_short/train_fuzzy_k_means_c.py --embeddings ./emb_train.npz --out ./fkm_model.npz
-python src/multilabel_short/evaluate_building_c.py   --model ./fkm_model.npz --embeddings ./emb_test.npz
+python src/scripts/train_fuzzy_k_means.py --embeddings ./emb_train.npz --out ./fkm_model.npz
+python src/scripts/evaluate_building.py   --model ./fkm_model.npz --embeddings ./emb_test.npz
 
 # 4b. Train & evaluate supervised multi-label head (CLS + top-k patch pooling)
-python src/multilabel_short/train_multilabel_head_c.py --embeddings ./emb_train.npz --out ./building_head.pt
-python src/multilabel_short/evaluate_building_c.py     --model ./building_head.pt --embeddings ./emb_test.npz
+python src/scripts/train_multilabel_head.py --embeddings ./emb_train.npz --out ./building_head.pt
+python src/scripts/evaluate_building.py     --model ./building_head.pt --embeddings ./emb_test.npz
 ```
 
 ---
