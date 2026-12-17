@@ -20,7 +20,7 @@ web = ["fastapi>=0.110", "uvicorn>=0.29"]
 auraface = ["onnxruntime>=1.18"]
 insightface = ["insightface>=0.7", "onnxruntime>=1.18"]
 benchmark = ["matplotlib>=3.8", "onnxruntime>=1.18"]
-buildings = ["Pillow>=10.0", "scikit-learn>=1.4", "torch>=2.2", "torchvision>=0.17", "transformers>=4.40", "huggingface-hub>=0.23"]
+buildings = ["Pillow>=10.0", "matplotlib>=3.8", "scikit-learn>=1.4", "torch>=2.2", "torchvision>=0.17", "transformers>=4.40", "huggingface-hub>=0.23"]
 
 [project.scripts]
 face-labeler = "face_labeler.cli:main"
