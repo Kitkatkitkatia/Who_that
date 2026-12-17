@@ -6,7 +6,7 @@
 An end-to-end, human-in-the-loop machine learning pipeline for generating structured per-image metadata (face counts, recognized personalities, and EPFL campus buildings) from the Alain Herzog archival photograph collection.
 
 * **Face Labeling (`src/face_labeler/`):** Detects faces, extracts L2-normalized 512-D embeddings (`InsightFace` or `AuraFace`), clusters recurring individuals via **Constrained UPGMA + Signed Leiden CPM** (enforcing same-photo cannot-link), provides a local **FastAPI** cluster-first labeling UI, propagates verified labels via per-image Hungarian matching, and exports `.json`/`.csv` metadata plus `.npz` exemplars.
-* **Building Classification (`src/scripts/*buildings*.py`, `fuzzy_kmeans.py`):** Extracts **DINOv3** visual features and performs multi-label campus building recognition using grouped data augmentation, Fuzzy k-Means, and supervised multi-label classification.
+* **Building Classification (`src/multilabel_short/`):** Extracts **DINOv3** visual features and performs multi-label campus building recognition using grouped data augmentation, Fuzzy k-Means, and a supervised multi-label head.
 
 ---
 
@@ -19,11 +19,11 @@ An end-to-end, human-in-the-loop machine learning pipeline for generating struct
 | `src/face_labeler/recognition/matching.py` | Constrained UPGMA, Signed Leiden CPM, top-k scoring, and Hungarian propagation |
 | `src/face_labeler/workflows/` | Pipeline orchestration for extraction, clustering, propagation, and export |
 | `src/face_labeler/storage/sqlite.py` | SQLite workspace store (`labels.db`), undo history, and cannot-link checks |
-| `src/face_labeler/web/` | Local FastAPI web UI for cluster review, triage, bulk stragglers, and gallery audit |
+| `src/face_labeler/web/` | Local FastAPI web UI for cluster review, triage, bulk stragglers, gallery audit, and built-in user manual |
 | `src/scripts/benchmark_clustering.py` | Automated LFW, CPLFW, CALFW, degradation, B&W invariance, and backend benchmarks |
-| `src/scripts/*buildings*.py`, `fuzzy_kmeans.py` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, evaluation) |
+| `src/multilabel_short/` | Building classification pipeline (split, augmentation, DINOv3 embeddings, Fuzzy k-Means, multi-label head, evaluation) |
 | `src/notebooks/` | Exploratory analysis and visualization notebooks |
-| `demo_photos/` | 22 Public Domain press photos (crowds, group meetings, portraits) for quick reviewer testing |
+| `demo_photos/` | 22 Public Domain press photos (crowds, group meetings, portraits, plus a `nested_folder/` subfolder) for quick reviewer testing |
 | `benchmarks/` | Logged JSON benchmark sweeps and generated report figures (`.png` / `.pdf`) |
 
 ---
@@ -53,7 +53,7 @@ pip install --no-deps -e .
 **Pretrained model weights:**
 * **InsightFace (`buffalo_l`):** Downloaded automatically on first run to `~/.insightface/models/buffalo_l` (non-commercial research license).
 * **AuraFace (`YuNet` + `AuraFace-v1`):** Downloaded automatically on first run to `~/.cache/face-embeddings/` (Apache-2.0/MIT license).
-* **DINOv3 (buildings):** Gated weights on Hugging Face; accept the model license and run `hf auth login` before running `generate_building_embeddings.py`.
+* **DINOv3 (buildings):** Gated weights on Hugging Face; accept the model license and run `hf auth login` before running `src/multilabel_short/generate_building_embeddings_c.py`.
 
 ---
 
@@ -62,7 +62,7 @@ pip install --no-deps -e .
 Due to archival privacy and copyright constraints, raw image datasets are excluded from this repository:
 
 1. **EPFL Archival Photographs (Alain Herzog collection):** Provided offline by the EPFL archive team. Point `--input_folder` to any local photo directory to run `face-labeler`.
-2. **Included Demo Set (`demo_photos/`):** 22 varied high-resolution (`~2048 px`) Public Domain press photographs (`7.7 MB`, featuring crowds, cabinet/Oval Office group meetings, candid scenes, and portraits; attributions in [`demo_photos/SOURCES.md`](demo_photos/SOURCES.md)) so reviewers can test the full extraction, clustering, propagation, and web UI pipeline immediately.
+2. **Included Demo Set (`demo_photos/`):** 22 varied high-resolution (`~2048 px`) Public Domain press photographs (`7.7 MB`, featuring crowds, cabinet/Oval Office group meetings, candid scenes, portraits, and a `nested_folder/` subdirectory demonstrating recursive indexing; attributions in [`demo_photos/SOURCES.md`](demo_photos/SOURCES.md)) so reviewers can test the full extraction, clustering, propagation, and web UI pipeline immediately.
 3. **Public Face Benchmarks (Automatic Download):** `src/scripts/benchmark_clustering.py` automatically downloads and caches all evaluation datasets into `work/benchmarks/`:
    * **LFW** (`13,233` images, `5,749` identities) — scikit-learn Figshare mirror.
    * **CPLFW** (`11,648` cross-pose images) — Hugging Face (`marcelohaps/cplfw`).
@@ -93,14 +93,16 @@ face-labeler propagate --workspace ./work/demo
 face-labeler export --workspace ./work/demo --output_npz ./output/refs.npz --output_labels ./output/labels.json
 ```
 
+* Exported `.json` and `.csv` metadata include both portable relative paths (`image`) and resolved `full_path` values (recorded automatically during `extract`, or overridable via `export --input_folder`).
 * Use `--backend auraface` with a separate `--workspace` for the open-source fallback (workspaces enforce model consistency).
 * Re-run `cluster` → `serve` → `propagate` iteratively as needed (`verified` labels stay locked), or clear labels while preserving embeddings with `face-labeler reset --workspace ./work --yes`.
 
-**Labeling UI modes:**
+**Labeling UI modes** (supports automatic light/dark mode toggle and global `Undo (Z)`):
 * **Clusters:** Largest-first bulk verification showing medoid + outlier crops, with *Ignore* (false detections) and *Hide stranger* (absorb recurring bystanders without exporting).
 * **Triage:** Keyboard-driven review of borderline faces in `[low_thresh, high_thresh)` (`1`–`5`, `Enter`, `N`, `S`, `X`, `Z`).
 * **Bulk Stragglers:** Per-person ranked retrieval with range selection (`Shift`-click) for hard poses.
-* **Images:** Per-person photo gallery with bounding-box overlays (`Space` previews full-photo context anywhere).
+* **Images:** Per-person photo gallery with bounding-box overlays, per-photo *Unlabel* (reversible with `Z`), and *Include auto* toggle (`Space` previews full-photo context anywhere).
+* **Help:** Built-in user manual explaining the workflow, actions, and keyboard shortcuts.
 
 ---
 
@@ -144,18 +146,22 @@ python src/scripts/benchmark_clustering.py \
 
 ```bash
 # 1. Stratified train/test split (with perceptual duplicate checking)
-python src/scripts/split_buildings.py --data ./building_dataset --out ./data_split
+python src/multilabel_short/split_buildings_c.py --data ./building_dataset --out ./data_split
 
 # 2. Augment training split only (preserves source-original grouping to avoid leakage)
-python src/scripts/augment_buildings.py --train ./data_split/train --out ./data_split/train_aug
+python src/multilabel_short/augment_buildings_c.py --train ./data_split/train --out ./data_split/train_aug
 
-# 3. Extract DINOv3 embeddings
-python src/scripts/generate_building_embeddings.py --images ./data_split/train_aug --out ./emb_train.npz
-python src/scripts/generate_building_embeddings.py --images ./data_split/test      --out ./emb_test.npz
+# 3. Extract DINOv3 CLS + patch embeddings
+python src/multilabel_short/generate_building_embeddings_c.py --images ./data_split/train_aug --out ./emb_train.npz
+python src/multilabel_short/generate_building_embeddings_c.py --images ./data_split/test      --out ./emb_test.npz
 
-# 4. Fit Fuzzy k-means with grouped cross-validation and evaluate
-python src/scripts/fuzzy_kmeans.py --embeddings ./emb_train.npz --out ./fkm_model.npz
-python src/scripts/evaluate_building.py --model ./fkm_model.npz --embeddings ./emb_test.npz
+# 4a. Train & evaluate Fuzzy k-Means (grouped CV)
+python src/multilabel_short/train_fuzzy_k_means_c.py --embeddings ./emb_train.npz --out ./fkm_model.npz
+python src/multilabel_short/evaluate_building_c.py   --model ./fkm_model.npz --embeddings ./emb_test.npz
+
+# 4b. Train & evaluate supervised multi-label head (CLS + top-k patch pooling)
+python src/multilabel_short/train_multilabel_head_c.py --embeddings ./emb_train.npz --out ./building_head.pt
+python src/multilabel_short/evaluate_building_c.py     --model ./building_head.pt --embeddings ./emb_test.npz
 ```
 
 ---
