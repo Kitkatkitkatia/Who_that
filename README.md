@@ -213,6 +213,17 @@ python src/scripts/evaluate_building.py     --model ./building_head.pt --embeddi
 
 ---
 
+## Building Classification Results
+
+| Method | Exact-match | Nb misses | Nb extra | Images with a miss | Images with an extra | Precision | Recall | F1 | Top-1 hit | mAP (scores) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Supervised | 20/45 | 4 | 36 | 3 | 24 | 0.586 | 0.927 | 0.718 [0.66-0.79] | 0.978 | 0.966 |
+| Supervised + aug | 21/45 | 4 | 36 | 4 | 22 | 0.586 | 0.927 | 0.718 [0.65-0.79] | 1.0 | 0.985 |
+| Fuzzy k-means | 35/45 | 11 | 4 | 8 | 4 | 0.917 | 0.8 | 0.854 [0.77-0.94] | 0.933 | 0.858 |
+| Fuzzy k-means + aug | 34/45 | 10 | 5 | 8 | 5 | 0.9 | 0.818 | 0.857 [0.77-0.93] | 0.911 | 0.857 |
+
+---
+
 ## External Models, Libraries & Datasets
 
 * **Face detection & recognition:** [InsightFace](https://github.com/deepinsight/insightface) (`buffalo_l`: SCRFD + ArcFace ResNet-50), [OpenCV YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), [AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) (Apache-2.0/MIT), [ONNX Runtime](https://onnxruntime.ai/).
