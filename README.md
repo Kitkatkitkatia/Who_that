@@ -104,6 +104,10 @@ face-labeler export --workspace ./work/demo --output_npz ./output/refs.npz --out
 * **Images:** Per-person photo gallery with bounding-box overlays, per-photo *Unlabel* (reversible with `Z`), and *Include auto* toggle (`Space` previews full-photo context anywhere).
 * **Help:** Built-in user manual explaining the workflow, actions, and keyboard shortcuts.
 
+![Clusters tab](docs/ui_clusters.png)
+
+![Images tab](docs/ui_images.png)
+
 ---
 
 ## Reproducing the Face-Labeling Benchmarks & Figures
